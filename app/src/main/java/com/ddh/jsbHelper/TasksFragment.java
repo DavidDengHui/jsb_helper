@@ -50,8 +50,22 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
     private JSONArray tags = new JSONArray();
     private boolean busy = false, lastErr = false, tagsLoading = false;
     private int kind = 0;
-    private boolean sharing = false, stopShare = false;
+    private boolean sharing = false, stopShare = false, askedNotif = false;
+    private androidx.activity.result.ActivityResultLauncher<String> notifLauncher;
     private int shareOk = 0, shareTotal = 0;
+
+    @Override public void onCreate(@Nullable Bundle b) {
+        super.onCreate(b);
+        notifLauncher = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {});
+    }
+
+    private void askNotifyPermission() {
+        if (Demo.enabled || askedNotif || android.os.Build.VERSION.SDK_INT < 33) return;
+        if (!Prefs.remindOn(requireContext())) return;
+        if (androidx.core.content.ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        askedNotif = true;
+        notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+    }
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inf, @Nullable ViewGroup parent, @Nullable Bundle b) {
@@ -199,6 +213,7 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
             if (all.length() > 0) {
                 Prefs.saveCache(requireContext(), "tasks", all);
                 App.scheduleReminders(requireContext(), all);
+                askNotifyPermission();
             }
         });
     }

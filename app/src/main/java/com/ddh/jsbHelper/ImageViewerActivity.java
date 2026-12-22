@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 /** 全屏大图预览：支持双指/双击缩放与拖动。 */
 public class ImageViewerActivity extends AppCompatActivity {
+    public static android.graphics.Bitmap localBitmap;
     public static final String EXTRA_PATH = "path";
     public static final String EXTRA_URL = "url";
 
@@ -15,6 +16,10 @@ public class ImageViewerActivity extends AppCompatActivity {
         setContentView(R.layout.activity_image_viewer);
         ZoomImageView iv = findViewById(R.id.zoomImage);
         findViewById(R.id.btnClose).setOnClickListener(v -> finish());
+        if (getIntent().getBooleanExtra("local", false) && localBitmap != null) {
+            iv.setImageBitmap(localBitmap);
+            return;
+        }
         String url = getIntent().getStringExtra(EXTRA_URL);
         String path = getIntent().getStringExtra(EXTRA_PATH);
         if (url != null && url.startsWith("content://")) {

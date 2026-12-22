@@ -39,7 +39,15 @@ import java.util.regex.Pattern;
 public class MeFragment extends Fragment implements MainActivity.Refreshable {
     private LinearLayout content;
     private boolean built = false;
+    private androidx.activity.result.ActivityResultLauncher<String> notifLauncher;
     private int noticeUnread = 0, serverUnread = 0, feedbackUnread = 0;
+
+    @Override public void onCreate(@Nullable Bundle b) {
+        super.onCreate(b);
+        notifLauncher = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {
+            if (!granted) Ui.toast(requireContext(), "未授予通知权限，到期提醒将无法弹出");
+        });
+    }
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inf, @Nullable ViewGroup parent, @Nullable Bundle b) {
         ScrollView sv = new ScrollView(requireContext());
@@ -131,6 +139,8 @@ public class MeFragment extends Fragment implements MainActivity.Refreshable {
         sw.setOnCheckedChangeListener((btn, on) -> {
             Prefs.putBool(requireContext(), "nb.remind", on);
             if (on) {
+                if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
                 Object cached = Prefs.loadCache(requireContext(), "tasks");
                 if (cached instanceof JSONArray) App.scheduleReminders(requireContext(), (JSONArray) cached);
             } else App.cancelReminders(requireContext());

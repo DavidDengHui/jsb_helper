@@ -216,10 +216,10 @@ public class UploadActivity extends AppCompatActivity {
                     Intent i = new Intent(UploadActivity.this, ImageViewerActivity.class);
                     i.putExtra(ImageViewerActivity.EXTRA_PATH, it.path);
                     if (it.local != null) {
-                        i.putExtra(ImageViewerActivity.EXTRA_URL, "content://local");
+                        ImageViewerActivity.localBitmap = it.local;
+                        i.putExtra("local", true);
                     }
-                    if (it.local != null) Ui.alert(UploadActivity.this, "预览", "本地图片已上传，提交后可在列表查看。");
-                    else startActivity(i);
+                    startActivity(i);
                 });
                 v.setOnLongClickListener(x -> {
                     int p = getBindingAdapterPosition();
