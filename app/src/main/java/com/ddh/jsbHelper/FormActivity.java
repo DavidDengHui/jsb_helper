@@ -37,6 +37,7 @@ public class FormActivity extends AppCompatActivity {
     private final List<Row> rows = new ArrayList<>();
     private Adapter adapter;
     private boolean loading = false;
+    private int fbStatus = 0;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -57,9 +58,29 @@ public class FormActivity extends AppCompatActivity {
         tb.setBackgroundColor(Ui.color(this, R.color.group_bg));
         root.addView(tb, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
         if ("feedback_list".equals(kind)) {
+            com.google.android.material.chip.ChipGroup cg = new com.google.android.material.chip.ChipGroup(this);
+            cg.setSingleLine(true);
+            cg.setSingleSelection(true);
+            cg.setSelectionRequired(true);
+            String[] names = {"处理中", "已完成", "已取消"};
+            final int[] vals = {0, 1, 3};
+            for (int i = 0; i < names.length; i++) {
+                com.google.android.material.chip.Chip chip = Ui.chip(this, names[i], i == 0, null);
+                chip.setId(android.view.View.generateViewId());
+                chip.setTag(vals[i]);
+                cg.addView(chip);
+            }
+            cg.setOnCheckedStateChangeListener((g, ids) -> {
+                if (ids.isEmpty()) return;
+                android.view.View v = g.findViewById(ids.get(0));
+                if (v != null && v.getTag() instanceof Integer) { fbStatus = (Integer) v.getTag(); load(); }
+            });
+            LinearLayout.LayoutParams cglp = new LinearLayout.LayoutParams(-1, -2);
+            cglp.setMargins(Ui.dp(this, 12), 0, Ui.dp(this, 12), Ui.dp(this, 4));
+            root.addView(cg, cglp);
             android.view.Menu m = tb.getMenu();
             android.view.MenuItem add = m.add(0, 1, 0, "新建");
-        add.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
+            add.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
             add.setIcon(android.R.drawable.ic_input_add);
             tb.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == 1) { startActivity(new Intent(this, FeedbackEditActivity.class)); return true; }
@@ -278,7 +299,7 @@ public class FormActivity extends AppCompatActivity {
 
     private void loadFeedbackList() {
         JSONObject b = page(0, 20);
-        try { b.put("status", 0); } catch (Exception ignored) {}
+        try { b.put("status", fbStatus); } catch (Exception ignored) {}
         Api.post(this, "wxbFeedback/wapreq/myFeedbackList", b, (j, e) -> {
             if (j == null) { finishLoad("加载失败，下拉重试"); return; }
             JSONArray list = Util.arr(Util.obj(j, "data"), "list");

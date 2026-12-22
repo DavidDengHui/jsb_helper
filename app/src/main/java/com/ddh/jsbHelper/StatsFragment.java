@@ -19,6 +19,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -27,6 +28,9 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
     private SwipeRefreshLayout swipe;
     private LinearLayout content;
     private boolean loading = false;
+    private int allUsers = 0;
+    private JSONObject lastRank = new JSONObject(), lastMp = new JSONObject(), lastUn = new JSONObject();
+    private JSONArray lastTasks = new JSONArray();
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inf, @Nullable ViewGroup parent, @Nullable Bundle b) {
         swipe = new SwipeRefreshLayout(requireContext());
@@ -42,6 +46,9 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
     }
 
     @Override public void onViewCreated(@NonNull View v, @Nullable Bundle b) {
+        allUsers = Prefs.integer(requireContext(), "nb.allusers.n", 0);
+        long t = Prefs.sp(requireContext()).getLong("nb.allusers.t", 0);
+        if (!Demo.enabled && System.currentTimeMillis() / 1000 - t > 7 * 86400L) fetchAllUsers();
         Object cached = Prefs.loadCache(requireContext(), "stats");
         if (cached instanceof JSONObject) {
             JSONObject o = (JSONObject) cached;
@@ -98,7 +105,31 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
         while (it.hasNext()) { String k = it.next(); try { a.put(k, b.opt(k)); } catch (Exception ignored) {} }
     }
 
+    private void fetchAllUsers() {
+        JSONObject b = new JSONObject();
+        try { b.put("pageNo", 1).put("pageSize", 1); } catch (Exception ignored) {}
+        Api.post(requireContext().getApplicationContext(), "wechatShareTask/wapreq/taskSpreadTopRank", b, (j, e) -> {
+            if (j == null) return;
+            JSONArray list = Util.arr(Util.obj(j, "data"), "list");
+            JSONObject first = list.length() > 0 ? list.optJSONObject(0) : null;
+            String id = Util.s(first, "id");
+            if (id.isEmpty()) return;
+            JSONObject b2 = new JSONObject();
+            try { b2.put("taskId", id).put("descType", 1).put("pageNo", 1).put("pageSize", 1); } catch (Exception ignored) {}
+            Api.post(requireContext().getApplicationContext(), "wechatShareTask/wapreq/taskTimesUserRankList", b2, (j2, e2) -> {
+                if (j2 == null) return;
+                int total = Util.i(Util.obj(j2, "data"), "total");
+                if (total <= 0) return;
+                allUsers = total;
+                Prefs.putInt(requireContext(), "nb.allusers.n", total);
+                Prefs.sp(requireContext()).edit().putLong("nb.allusers.t", System.currentTimeMillis() / 1000).apply();
+                if (getView() != null && lastRank.length() > 0) render(lastRank, lastMp, lastUn, lastTasks);
+            });
+        });
+    }
+
     private void render(JSONObject rank, JSONObject mp, JSONObject un, JSONArray tasks) {
+        lastRank = rank; lastMp = mp; lastUn = un; lastTasks = tasks;
         content.removeAllViews();
         android.content.Context c = requireContext();
 
@@ -124,12 +155,16 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
         dims.put("integralToutiaoRank", "头条"); dims.put("integralZhuchang1Rank", "主场一");
         dims.put("integralZhuchang2Rank", "主场二"); dims.put("integralCommentRank", "评论");
         dims.put("integralLikeRank", "点赞"); dims.put("integralShareRank", "分享"); dims.put("integralBereadRank", "被读");
+        java.util.List<String[]> cells = new ArrayList<>();
+        if (allUsers > 0) cells.add(new String[]{"全站人数", String.valueOf(allUsers)});
+        for (Map.Entry<String, String> e : dims.entrySet()) {
+            int v = Util.i(rank, e.getKey());
+            if (v > 0) cells.add(new String[]{e.getValue(), "No." + v});
+        }
         LinearLayout grid = new LinearLayout(c);
         grid.setOrientation(LinearLayout.HORIZONTAL);
         int n = 0;
-        for (Map.Entry<String, String> e : dims.entrySet()) {
-            int v = Util.i(rank, e.getKey());
-            if (v <= 0) continue;
+        for (String[] cellData : cells) {
             if (n > 0 && n % 3 == 0) {
                 ib.addView(grid);
                 grid = new LinearLayout(c);
@@ -138,9 +173,9 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
             }
             LinearLayout cell = new LinearLayout(c);
             cell.setOrientation(LinearLayout.VERTICAL);
-            TextView name = Ui.text(c, e.getValue(), 11, R.color.white, false);
+            TextView name = Ui.text(c, cellData[0], 11, R.color.white, false);
             name.setAlpha(0.82f);
-            TextView val = Ui.text(c, "No." + v, 15, R.color.white, true);
+            TextView val = Ui.text(c, cellData[1], 15, R.color.white, true);
             cell.addView(name); cell.addView(val);
             grid.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
             n++;
