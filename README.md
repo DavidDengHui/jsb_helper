@@ -42,6 +42,8 @@
 
 环境：JDK 17、Android SDK Platform 35、Build Tools 35.0.0。
 
+Gradle Wrapper 固定使用 8.9，并配置了腾讯云镜像与官方 SHA-256 校验和；如使用官方源，把 `gradle/wrapper/gradle-wrapper.properties` 的 `distributionUrl` 改回 `https://services.gradle.org/distributions/gradle-8.9-bin.zip` 即可。
+
 ```bash
 ./gradlew :app:assembleRelease
 # 产物：app/build/outputs/apk/release/app-release.apk
