@@ -1,0 +1,25 @@
+<resources>
+    <color name="white">#FFFFFF</color>
+    <color name="accent">#0A84FF</color>
+    <color name="accent_container">#1A3454</color>
+    <color name="on_accent_container">#CFE5FF</color>
+    <color name="label">#EBEBF0</color>
+    <color name="label2">#98989F</color>
+    <color name="label3">#8E8E93</color>
+    <color name="group_bg">#000000</color>
+    <color name="cell">#1C1C1E</color>
+    <color name="panel">#1C1C1E</color>
+    <color name="field">#2C2C2E</color>
+    <color name="sep">#38383A</color>
+    <color name="green">#30D16E</color>
+    <color name="orange">#FF9F0A</color>
+    <color name="red">#FF7878</color>
+    <color name="purple">#B298F8</color>
+    <color name="tag_blue">#1A3454</color>
+    <color name="tag_green">#163626</color>
+    <color name="tag_gray">#2C2C2E</color>
+    <color name="tag_red">#421E1E</color>
+    <color name="tag_purple">#30264A</color>
+    <color name="scrim">#99000000</color>
+    <color name="lock_bg">#000000</color>
+</resources>

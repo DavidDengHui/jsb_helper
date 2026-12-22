@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Jsb.Button.Tonal"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textColor="@color/on_accent_container"
+    android:insetTop="0dp"
+    android:insetBottom="0dp" />
