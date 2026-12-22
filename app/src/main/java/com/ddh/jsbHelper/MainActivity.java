@@ -30,6 +30,7 @@ public class MainActivity extends AppCompatActivity {
     private MaterialToolbar toolbar;
     private BottomNavigationView bottomNav;
     private String currentTag = "tasks";
+    private String lastSess = "";
     private boolean lockPassed = false, lockPending = false, receiverOn = false;
     private final Handler keepAlive = new Handler(Looper.getMainLooper());
     private ActivityResultLauncher<Intent> lockLauncher;
@@ -73,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_main);
+        lastSess = Prefs.sessKey(this);
         toolbar = findViewById(R.id.toolbar);
         bottomNav = findViewById(R.id.bottomNav);
         setSupportActionBar(toolbar);
@@ -160,6 +162,11 @@ public class MainActivity extends AppCompatActivity {
         super.onStart();
         if (Demo.enabled) return;
         if (Prefs.token(this).isEmpty()) return;
+        String skNow = Prefs.sessKey(this);
+        if (!skNow.equals(lastSess)) {
+            lastSess = skNow;
+            reloadAll();
+        }
         if (!receiverOn) {
             IntentFilter f = new IntentFilter();
             f.addAction(App.ACTION_LOGIN); f.addAction(App.ACTION_LOGOUT); f.addAction(App.ACTION_REFRESH);
