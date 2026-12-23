@@ -22,6 +22,11 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
@@ -46,13 +51,18 @@ public final class Api {
     public static final String HAP_URL = "https://cdn.gh-proxy.org/https://github.com/DavidDengHui/jsb_update/releases/download/hmos/jsb_hmos_v1.0.1.1000101.hap";
     public static final String DOWNLOAD_PAGE = "https://ndst.tmsweb.cn/download/DownloadApp";
     public static final String HARMONY_PAGE = "https://daviddenghui.github.io/jsb_update/";
-    public static final String VERSION = "2.9.51";
+    public static final String VERSION = "2.9.73";
 
     public interface Cb { void done(JSONObject json, Exception err); }
     public interface VerifyCb { void done(boolean ok, String owner); }
     public interface UploadCb { void done(String path, String msg); }
     public interface TasksCb { void done(JSONArray all, boolean err); }
     public interface ShareCb { void done(); }
+    public interface ShareSetCb { void done(Set<Integer> have); }
+    public interface ShareStateCb { void done(String url, Set<Integer> have); }
+    public interface ShareMapCb { void done(Map<String, Set<Integer>> map); }
+    public interface ShareBoolCb { void done(boolean full); }
+    public interface TodayCb { void done(JSONObject stats, boolean ok); }
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     public static final ExecutorService POOL = Executors.newFixedThreadPool(8);
@@ -361,6 +371,224 @@ public final class Api {
                 }
                 MAIN.post(done::done);
             });
+        });
+    }
+
+
+    // ---------- 分享渠道（560 微信 / 561 微博 / 565 其他渠道，各 1 分） ----------
+    public static final String SHARE_WECHAT_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.50";
+    public static final String SHARE_WEIBO_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Weibo (iPhone13,2__weibo__14.1.0__iphone__os18.0)";
+
+    public static String shareChannelName(int t) {
+        if (t == 560) return "微信";
+        if (t == 561) return "微博";
+        if (t == 565) return "其他渠道";
+        return "";
+    }
+
+    public static boolean shareFull(Set<Integer> have) {
+        return have != null && have.contains(560) && have.contains(561) && have.contains(565);
+    }
+
+    public static List<Integer> shareMissing(Set<Integer> have) {
+        List<Integer> a = new ArrayList<>();
+        if (have == null || !have.contains(560)) a.add(560);
+        if (have == null || !have.contains(561)) a.add(561);
+        if (have == null || !have.contains(565)) a.add(565);
+        return a;
+    }
+
+    public static String shareMissingText(Set<Integer> have) {
+        StringBuilder sb = new StringBuilder();
+        for (int t : shareMissing(have)) {
+            if (sb.length() > 0) sb.append("、");
+            sb.append(shareChannelName(t));
+        }
+        return sb.toString();
+    }
+
+    /** 查单篇头条已获得的分享渠道（560/561/565），按积分流水倒序翻页。 */
+    public static void shareTypesFor(Context c, String sid, ShareSetCb cb) {
+        shareTypesPage(c, sid, 1, 0, new HashSet<>(), false, cb);
+    }
+
+    private static void shareTypesPage(Context c, String sid, int page, int guard, Set<Integer> have, boolean found, ShareSetCb cb) {
+        if (guard > 15) { cb.done(have); return; }
+        JSONObject b = new JSONObject();
+        try { b.put("pageNo", page).put("pageSize", 200); } catch (Exception ignored) {}
+        post(c, "integralController/wapreq/myIntegralRecords", b, (j, e) -> {
+            if (e != null || j == null || Util.i(j, "code") != 1) { cb.done(have); return; }
+            JSONObject d = Util.obj(j, "data");
+            JSONArray list = Util.arr(d, "list");
+            if (list.length() == 0) { cb.done(have); return; }
+            String lastSid = "";
+            boolean f = found;
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject r = list.optJSONObject(i);
+                if (r == null) continue;
+                String rs = Util.s(r, "wechatShareTaskId");
+                lastSid = rs;
+                if (!sid.equals(rs)) continue;
+                int t = Util.i(r, "integralSourceType");
+                if (t >= 560 && t <= 565) { have.add(t); f = true; }
+            }
+            int total = Util.i(d, "total");
+            if ((f && !lastSid.equals(sid)) || list.length() < 200 || (total > 0 && page * 200 >= total)) {
+                cb.done(have); return;
+            }
+            shareTypesPage(c, sid, page + 1, guard + 1, have, f, cb);
+        });
+    }
+
+    /** 取单篇落地页地址 + 已获得渠道。 */
+    public static void shareFetchState(Context c, String sid, ShareStateCb cb) {
+        if (sid == null || sid.isEmpty()) { cb.done(null, null); return; }
+        JSONObject b = new JSONObject();
+        try {
+            b.put("wechat_share_task_id", sid);
+            b.put("user_id", Util.s(Prefs.user(c), "userId"));
+        } catch (Exception ignored) {}
+        post(c, "wechatShareTask/getShareInfo", b, (j, e) -> {
+            String u = Util.s(Util.obj(j, "data"), "shareUrl");
+            if (u.isEmpty()) { cb.done(null, null); return; }
+            shareTypesFor(c, sid, have -> cb.done(u, have));
+        });
+    }
+
+    /** 用指定 UA 打开落地页，延迟 1.2s 后回调。 */
+    private static void shareOpenUrl(String u, String ua, Runnable next) {
+        POOL.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(u).openConnection();
+                conn.setConnectTimeout(20000); conn.setReadTimeout(20000);
+                conn.setRequestProperty("User-Agent", ua);
+                conn.setRequestProperty("Referer", "https://ndst.tmsweb.cn/jsb-wap/");
+                conn.getResponseCode();
+                InputStream in = conn.getInputStream(); if (in != null) in.close();
+            } catch (Exception ignored) {
+            } finally { if (conn != null) conn.disconnect(); }
+            try { Thread.sleep(1200); } catch (InterruptedException ignored) {}
+            MAIN.post(next);
+        });
+    }
+
+    /** 按单一渠道打一枪，绝不连带其它渠道。 */
+    public static void shareHitChannel(Context c, String sid, String url, int type, Runnable next) {
+        if (type == 560) { shareOpenUrl(url, SHARE_WECHAT_UA, next); return; }
+        if (type == 561) { shareOpenUrl(url, SHARE_WEIBO_UA, next); return; }
+        if (type == 565) {
+            get(c, "wechatShareTask/share?wechatShareId=" + Uri_encode(sid) + "&isLoad=false", (j, e) -> MAIN.post(next));
+            return;
+        }
+        MAIN.post(next);
+    }
+
+    private static String Uri_encode(String s) { try { return java.net.URLEncoder.encode(s == null ? "" : s, "UTF-8"); } catch (Exception e) { return ""; } }
+
+    public static void shareSendTypes(Context c, String sid, String url, List<Integer> types, Runnable next) {
+        if (types == null || types.isEmpty()) { MAIN.post(next); return; }
+        final int t = types.get(0);
+        final List<Integer> rest = new ArrayList<>(types.subList(1, types.size()));
+        shareHitChannel(c, sid, url, t, () -> {
+            if (rest.isEmpty()) { next.run(); return; }
+            MAIN.postDelayed(() -> shareSendTypes(c, sid, url, rest, next), 800);
+        });
+    }
+
+    /** 只补缺的渠道；全部发完后等待 1.5s 重新查流水。 */
+    public static void sharePushMissing(Context c, String sid, String url, Set<Integer> have, ShareSetCb after) {
+        List<Integer> miss = shareMissing(have);
+        if (miss.isEmpty()) { after.done(new HashSet<>(have)); return; }
+        shareSendTypes(c, sid, url, miss, () -> MAIN.postDelayed(() -> shareTypesFor(c, sid, after), 1500));
+    }
+
+    public static void scoreShareWithHave(Context c, String sid, Set<Integer> have, ShareBoolCb done) {
+        if (sid == null || sid.isEmpty()) { done.done(false); return; }
+        JSONObject b = new JSONObject();
+        try {
+            b.put("wechat_share_task_id", sid);
+            b.put("user_id", Util.s(Prefs.user(c), "userId"));
+        } catch (Exception ignored) {}
+        post(c, "wechatShareTask/getShareInfo", b, (j, e) -> {
+            String u = Util.s(Util.obj(j, "data"), "shareUrl");
+            if (u.isEmpty()) { done.done(false); return; }
+            sharePushMissing(c, sid, u, have, after -> done.done(shareFull(after)));
+        });
+    }
+
+    /** 拉积分流水，一次性算出每篇文章已获得的分享渠道，用于一键分享前全量检测。 */
+    public static void fetchShareStateMap(Context c, ShareMapCb cb) {
+        Map<String, Set<Integer>> m = new HashMap<>();
+        fetchShareStatePage(c, 1, 0, m, cb);
+    }
+
+    private static void fetchShareStatePage(Context c, int page, int guard, Map<String, Set<Integer>> m, ShareMapCb cb) {
+        if (guard > 12) { cb.done(m); return; }
+        JSONObject b = new JSONObject();
+        try { b.put("pageNo", page).put("pageSize", 200); } catch (Exception ignored) {}
+        post(c, "integralController/wapreq/myIntegralRecords", b, (j, e) -> {
+            if (e != null || j == null || Util.i(j, "code") != 1) { cb.done(m); return; }
+            JSONObject d = Util.obj(j, "data");
+            JSONArray list = Util.arr(d, "list");
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject r = list.optJSONObject(i);
+                if (r == null) continue;
+                String tid = Util.s(r, "wechatShareTaskId");
+                int t = Util.i(r, "integralSourceType");
+                if (tid.isEmpty() || t < 560 || t > 565) continue;
+                Set<Integer> set = m.get(tid);
+                if (set == null) { set = new HashSet<>(); m.put(tid, set); }
+                set.add(t);
+            }
+            int total = Util.i(d, "total");
+            if (list.length() < 200 || (total > 0 && page * 200 >= total)) { cb.done(m); return; }
+            fetchShareStatePage(c, page + 1, guard + 1, m, cb);
+        });
+    }
+
+    /** 今日积分汇总：只统计正积分；分享 1/16/17，评论 4/9，点赞 5/21。 */
+    public static void fetchTodayPoints(Context c, TodayCb cb) {
+        final String today = Util.fmtDate(new java.util.Date());
+        final JSONObject stats = new JSONObject();
+        try { stats.put("date", today).put("userId", Util.s(Prefs.user(c), "userId")).put("total", 0).put("share", 0).put("comment", 0).put("like", 0); } catch (Exception ignored) {}
+        todayPage(c, 1, 0, stats, today, cb);
+    }
+
+    private static void todayPage(Context c, int page, int guard, JSONObject stats, String today, TodayCb cb) {
+        if (guard > 10) { cb.done(stats, true); return; }
+        JSONObject b = new JSONObject();
+        try { b.put("pageNo", page).put("pageSize", 100); } catch (Exception ignored) {}
+        post(c, "integralController/wapreq/myIntegralRecords", b, (j, e) -> {
+            if (e != null || j == null || Util.i(j, "code") != 1) { cb.done(null, false); return; }
+            JSONObject d = Util.obj(j, "data");
+            JSONArray list = Util.arr(d, "list");
+            if (list.length() == 0) { cb.done(stats, true); return; }
+            boolean older = false;
+            try {
+                int total = Util.i(stats, "total"), share = Util.i(stats, "share"), comment = Util.i(stats, "comment"), like = Util.i(stats, "like");
+                for (int i = 0; i < list.length(); i++) {
+                    JSONObject r = list.optJSONObject(i);
+                    if (r == null) continue;
+                    String ct = Util.s(r, "createTime");
+                    if (ct.length() >= 10) {
+                        String day = ct.substring(0, 10);
+                        if (day.compareTo(today) < 0) { older = true; break; }
+                        if (!day.equals(today)) continue;
+                    }
+                    int pts = Util.i(r, "integral");
+                    if (pts <= 0) continue;
+                    int t = Util.i(r, "integralType");
+                    total += pts;
+                    if (t == 1 || t == 16 || t == 17) share += pts;
+                    else if (t == 4 || t == 9) comment += pts;
+                    else if (t == 5 || t == 21) like += pts;
+                }
+                stats.put("total", total).put("share", share).put("comment", comment).put("like", like);
+            } catch (Exception ignored) {}
+            int dataTotal = Util.i(d, "total");
+            if (older || list.length() < 100 || (dataTotal > 0 && page * 100 >= dataTotal)) { cb.done(stats, true); return; }
+            todayPage(c, page + 1, guard + 1, stats, today, cb);
         });
     }
 

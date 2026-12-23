@@ -255,6 +255,9 @@ public class FormActivity extends AppCompatActivity {
                 if (id.isEmpty()) id = title;
                 String body = Util.s(n, "body");
                 if (body.isEmpty()) body = Util.s(n, "caption");
+                String ndate = Util.s(n, "date");
+                if (ndate.length() > 10) ndate = ndate.substring(0, 10);
+                if (!ndate.isEmpty()) body = "<div style=\"color:#8E8E93;font-size:12px;margin-bottom:10px\">" + ndate + "</div>" + body;
                 final String fid = "local-news-" + id, ft = title, fh = body;
                 boolean read = false;
                 for (int k = 0; k < seen.length(); k++) if (fid.equals(seen.optString(k))) { read = true; break; }

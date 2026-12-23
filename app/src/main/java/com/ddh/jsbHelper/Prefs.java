@@ -386,6 +386,77 @@ public final class Prefs {
         } catch (Exception ignored) {}
     }
 
+    // ---------- 任务归档（过期后继续可查） ----------
+    public static JSONObject archiveMap(Context c) {
+        try { return new JSONObject(str(c, "nb_task_archive_v2", "{}")); }
+        catch (Exception e) { return new JSONObject(); }
+    }
+
+    public static void archiveMerge(Context c, JSONArray list) {
+        if (list == null || list.length() == 0) return;
+        JSONObject m = archiveMap(c);
+        int added = 0;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject it = list.optJSONObject(i);
+            if (it == null) continue;
+            String id = Util.s(it, "id");
+            if (id.isEmpty()) continue;
+            try { m.put(id, it); added++; } catch (Exception ignored) {}
+        }
+        if (added == 0) return;
+        if (m.length() > 3000) {
+            java.util.List<String[]> rows = new java.util.ArrayList<>();
+            java.util.Iterator<String> keys = m.keys();
+            while (keys.hasNext()) {
+                String k = keys.next(); JSONObject o = m.optJSONObject(k);
+                rows.add(new String[]{k, Util.s(o, "createTime")});
+            }
+            rows.sort((a, b) -> b[1].compareTo(a[1]));
+            for (int i = 3000; i < rows.size(); i++) m.remove(rows.get(i)[0]);
+        }
+        put(c, "nb_task_archive_v2", m.toString());
+    }
+
+    public static JSONArray archiveAll(Context c) {
+        JSONObject m = archiveMap(c);
+        java.util.List<JSONObject> list = new java.util.ArrayList<>();
+        java.util.Iterator<String> keys = m.keys();
+        while (keys.hasNext()) { JSONObject o = m.optJSONObject(keys.next()); if (o != null) list.add(o); }
+        list.sort((a, b) -> {
+            String ta = Util.s(a, "createTime"), tb = Util.s(b, "createTime");
+            return tb.compareTo(ta);
+        });
+        JSONArray out = new JSONArray();
+        for (JSONObject o : list) out.put(o);
+        return out;
+    }
+
+    // ---------- 今日积分缓存 / 新头条提醒 ----------
+    public static void saveTodayPoints(Context c, JSONObject stats) {
+        if (stats != null) put(c, "nb.todaypts", stats.toString());
+    }
+
+    public static JSONObject todayPoints(Context c) {
+        String s = str(c, "nb.todaypts", null);
+        if (s == null) return null;
+        try {
+            JSONObject o = new JSONObject(s);
+            if (!Util.fmtDate(new java.util.Date()).equals(Util.s(o, "date"))) return null;
+            if (!Util.s(Prefs.user(c), "userId").equals(Util.s(o, "userId"))) return null;
+            return o;
+        } catch (Exception e) { return null; }
+    }
+
+    public static boolean remindNewOn(Context c) { return bool(c, "nb.remind.new", false); }
+
+    public static JSONArray lastTaskIds(Context c) {
+        try { return new JSONArray(str(c, "nb.task.ids", "[]")); } catch (Exception e) { return new JSONArray(); }
+    }
+
+    public static void saveLastTaskIds(Context c, JSONArray ids) {
+        put(c, "nb.task.ids", ids == null ? "[]" : ids.toString());
+    }
+
     // ---------- 偏好 ----------
     public static int appearance(Context c) {
         int m = integer(c, "nb.appearance", 0);

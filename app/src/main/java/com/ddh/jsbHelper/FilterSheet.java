@@ -30,8 +30,8 @@ import java.util.TimeZone;
 
 /** 筛选浮窗：时间范围（含自定义日期）、标签多选、历史补录入口。 */
 public class FilterSheet extends BottomSheetDialogFragment {
-    private static final String[] NAMES = {"进行中", "今天", "近3天", "近7天", "近30天", "自定义"};
-    private static final String[] VALS = {"live", "today", "3", "7", "30", "custom"};
+    private static final String[] NAMES = {"进行中", "已过期", "今天", "近3天", "近7天", "近30天", "自定义"};
+    private static final String[] VALS = {"live", "expired", "today", "3", "7", "30", "custom"};
     private String filter = "live", cs = "", ce = "";
     private final Set<String> selIds = new HashSet<>();
     private JSONArray tags = new JSONArray();

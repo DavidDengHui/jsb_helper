@@ -30,10 +30,12 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-/** 头条页：缓存首屏、搜索、类型/筛选/标签、下拉刷新、一键分享。 */
+/** 头条页（iOS 2.9.73）：缓存首屏、今日信息卡、已过期归档、分享只补缺失渠道、新头条提醒。 */
 public class TasksFragment extends Fragment implements MainActivity.Refreshable {
     private final JSONArray all = new JSONArray();
     private final JSONArray rows = new JSONArray();
@@ -41,30 +43,46 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
     private RecyclerView recycler;
     private TaskAdapter adapter;
     private SwipeRefreshLayout swipe;
-    private TextView tvEmpty;
+    private TextView tvEmpty, tvTodayPts, tvTodayNew;
+    private View todayCard;
     private TextInputEditText etSearch;
     private MaterialButton btnFilter;
     private ChipGroup kindGroup;
     private String filter = "live", cs = "", ce = "", q = "";
     private final Set<String> selIds = new HashSet<>(), selNames = new HashSet<>();
     private JSONArray tags = new JSONArray();
-    private boolean busy = false, lastErr = false, tagsLoading = false;
+    private boolean busy = false, lastErr = false, tagsLoading = false, expLoading = false;
     private int kind = 0;
-    private boolean sharing = false, stopShare = false, askedNotif = false;
+    private boolean sharing = false, stopShare = false;
+    private int shareOk = 0, sharePartial = 0;
+    private boolean askedNotif = false;
     private androidx.activity.result.ActivityResultLauncher<String> notifLauncher;
-    private int shareOk = 0, shareTotal = 0;
+    private Ui.Loading currentShareLoading;
+    private JSONObject todayStats;
+    private int newShare = 0, newComment = 0, newLike = 0;
 
     @Override public void onCreate(@Nullable Bundle b) {
         super.onCreate(b);
-        notifLauncher = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {});
+        notifLauncher = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {
+            Prefs.putBool(requireContext(), "nb.perm.notif.asked", true);
+            if (granted) {
+                Object cached = Prefs.loadCache(requireContext(), "tasks");
+                if (cached instanceof JSONArray) App.scheduleReminders(requireContext(), (JSONArray) cached);
+            }
+        });
     }
 
     private void askNotifyPermission() {
         if (Demo.enabled || askedNotif || android.os.Build.VERSION.SDK_INT < 33) return;
-        if (!Prefs.remindOn(requireContext())) return;
+        if (!Prefs.remindOn(requireContext()) && !Prefs.remindNewOn(requireContext())) return;
         if (androidx.core.content.ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
         askedNotif = true;
         notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    private boolean notificationsEnabled() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
+        return androidx.core.app.NotificationManagerCompat.from(requireContext()).areNotificationsEnabled();
     }
 
     @Nullable @Override
@@ -80,8 +98,11 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         etSearch = v.findViewById(R.id.etSearch);
         btnFilter = v.findViewById(R.id.btnFilter);
         kindGroup = v.findViewById(R.id.kindGroup);
+        todayCard = v.findViewById(R.id.todayCard);
+        tvTodayPts = v.findViewById(R.id.tvTodayPts);
+        tvTodayNew = v.findViewById(R.id.tvTodayNew);
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new TaskAdapter(task -> openDetail(task));
+        adapter = new TaskAdapter(this::openDetail);
         recycler.setAdapter(adapter);
         swipe.setColorSchemeResources(R.color.accent);
         swipe.setOnRefreshListener(this::load);
@@ -123,6 +144,9 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         if (cached instanceof JSONArray) {
             JSONArray a = (JSONArray) cached;
             for (int i = 0; i < a.length(); i++) all.put(a.opt(i));
+            todayStats = Prefs.todayPoints(requireContext());
+            recomputeNewCounts();
+            updateTodayUi();
             if (all.length() > 0) rebuild();
         }
         loadTags();
@@ -165,14 +189,6 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         super.onDestroyView();
     }
 
-    private void demoLoad() {
-        all.length();
-        while (all.length() > 0) all.remove(0);
-        JSONArray d = Demo.tasks();
-        for (int i = 0; i < d.length(); i++) all.put(d.opt(i));
-        rebuild();
-    }
-
     private void loadTags() {
         if (Demo.enabled) { tags = Demo.tags(); return; }
         if (tagsLoading) return;
@@ -187,17 +203,31 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
 
     private void openFilter() {
         if (tags.length() == 0) loadTags();
-        FilterSheet s = FilterSheet.newInstance(filter, cs, ce, new JSONArray(selIds), new JSONArray(selNames), tags);
-        s.show(getParentFragmentManager(), "filter");
+        FilterSheet.newInstance(filter, cs, ce, new JSONArray(selIds), new JSONArray(selNames), tags).show(getParentFragmentManager(), "filter");
     }
 
     private void openDetail(JSONObject task) {
         TaskDetailSheet.newInstance(task).show(getParentFragmentManager(), "task");
     }
 
+    private void demoLoad() {
+        while (all.length() > 0) all.remove(0);
+        JSONArray d = Demo.tasks();
+        for (int i = 0; i < d.length(); i++) all.put(d.opt(i));
+        todayStats = Demo.mp();
+        try {
+            todayStats = new JSONObject(todayStats.toString());
+            todayStats.put("total", 126).put("share", 12).put("comment", 18).put("like", 24);
+        } catch (Exception ignored) {}
+        recomputeNewCounts();
+        updateTodayUi();
+        rebuild();
+    }
+
     private void load() {
         if (Demo.enabled) { demoLoad(); swipe.setRefreshing(false); return; }
         if (busy) return;
+        if ("expired".equals(filter)) { loadExpired(); return; }
         busy = true;
         final String sk = Prefs.sessKey(requireContext());
         final String fl = filter.isEmpty() ? "live" : filter;
@@ -209,17 +239,204 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
             swipe.setRefreshing(false);
             while (all.length() > 0) all.remove(0);
             for (int i = 0; i < arr.length(); i++) all.put(arr.opt(i));
-            rebuild();
             if (all.length() > 0) {
+                if ("live".equals(fl)) Prefs.archiveMerge(requireContext(), all);
                 Prefs.saveCache(requireContext(), "tasks", all);
-                App.scheduleReminders(requireContext(), all);
-                askNotifyPermission();
+                if ("live".equals(fl)) {
+                    App.scheduleReminders(requireContext(), all);
+                    askNotifyPermission();
+                    maybeNotifyNew(arr);
+                    recomputeNewCounts();
+                }
+                refreshToday();
             }
+            rebuild();
         });
     }
 
+    /** 发现新头条时发本地提醒（需开启新头条提醒与系统通知权限）。 */
+    private void maybeNotifyNew(JSONArray arr) {
+        if (!"live".equals(filter) || !q.isEmpty()) return;
+        Set<String> old = new HashSet<>();
+        JSONArray prev = Prefs.lastTaskIds(requireContext());
+        for (int i = 0; i < prev.length(); i++) old.add(prev.optString(i));
+        JSONArray now = new JSONArray();
+        int added = 0;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject it = arr.optJSONObject(i);
+            if (it == null) continue;
+            String id = Util.s(it, "id");
+            if (id.isEmpty()) continue;
+            now.put(id);
+            if (!old.isEmpty() && !old.contains(id)) added++;
+        }
+        if (!old.isEmpty() && added > 0 && Prefs.remindNewOn(requireContext()) && notificationsEnabled())
+            App.notifyNewTasks(requireContext(), added);
+        Prefs.saveLastTaskIds(requireContext(), now);
+    }
+
+    private void refreshToday() {
+        todayStats = Prefs.todayPoints(requireContext());
+        updateTodayUi();
+        final String sk = Prefs.sessKey(requireContext());
+        Api.fetchTodayPoints(requireContext().getApplicationContext(), (stats, ok) -> {
+            if (getView() == null || !sk.equals(Prefs.sessKey(requireContext()))) return;
+            if (ok && stats != null) {
+                Prefs.saveTodayPoints(requireContext(), stats);
+                todayStats = stats;
+            }
+            updateTodayUi();
+        });
+    }
+
+    private void recomputeNewCounts() {
+        if (!"live".equals(filter) || !q.isEmpty()) return;
+        String today = Util.fmtDate(new java.util.Date());
+        int sh = 0, cm = 0, lk = 0;
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject it = all.optJSONObject(i);
+            if (it == null) continue;
+            String rt = Util.s(it, "releaseTime");
+            if (rt.length() < 10) rt = Util.s(it, "createTime");
+            if (rt.length() < 10 || !today.equals(rt.substring(0, 10))) continue;
+            int t = Util.i(it, "isType");
+            if ((t & 4) != 0) sh++;
+            if ((t & 1) != 0 || (t & 8) != 0) cm++;
+            if ((t & 2) != 0 || (t & 16) != 0) lk++;
+        }
+        newShare = sh; newComment = cm; newLike = lk;
+    }
+
+    private void updateTodayUi() {
+        if (todayCard == null) return;
+        if ("expired".equals(filter)) { todayCard.setVisibility(View.GONE); return; }
+        todayCard.setVisibility(View.VISIBLE);
+        if (todayStats == null) {
+            tvTodayPts.setText("今日积分  暂无数据");
+        } else {
+            int total = Util.i(todayStats, "total"), sh = Util.i(todayStats, "share"), cm = Util.i(todayStats, "comment"), lk = Util.i(todayStats, "like");
+            StringBuilder sb = new StringBuilder("今日积分  +").append(total).append(" 分");
+            if (sh > 0) sb.append("  ·  分享 ").append(sh).append(" 分");
+            if (cm > 0) sb.append("  ·  评论 ").append(cm).append(" 分");
+            if (lk > 0) sb.append("  ·  点赞 ").append(lk).append(" 分");
+            tvTodayPts.setText(sb.toString());
+        }
+        tvTodayNew.setText("今日发布头条  分享 " + newShare + " · 评论 " + newComment + " · 点赞 " + newLike);
+    }
+
+    /** 已过期：本地归档 + 积分流水反查，服务端不再下发过期头条。 */
+    private void loadExpired() {
+        if (expLoading) return;
+        expLoading = true;
+        lastErr = false;
+        swipe.setRefreshing(true);
+        final JSONArray archived = Prefs.archiveAll(requireContext());
+        final Set<String> archiveIds = new HashSet<>();
+        for (int i = 0; i < archived.length(); i++) {
+            JSONObject o = archived.optJSONObject(i);
+            if (o != null) archiveIds.add(Util.s(o, "id"));
+        }
+        final Map<String, JSONObject> synth = new LinkedHashMap<>();
+        final Set<String> active = new HashSet<>();
+        Api.fetchAllTasks(requireContext().getApplicationContext(), null, "live", null, null, (arr, err) -> {
+            if (getView() == null) { expLoading = false; swipe.setRefreshing(false); return; }
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null) active.add(Util.s(o, "id"));
+            }
+            fetchExpiredPage(1, 0, archived, archiveIds, synth, active);
+        });
+    }
+
+    private void fetchExpiredPage(int page, int guard, JSONArray archived, Set<String> archiveIds, Map<String, JSONObject> synth, Set<String> active) {
+        if (guard > 5) { finishExpired(archived, synth); return; }
+        JSONObject b = new JSONObject();
+        try { b.put("pageNo", page).put("pageSize", 200); } catch (Exception ignored) {}
+        Api.post(requireContext().getApplicationContext(), "integralController/wapreq/myIntegralRecords", b, (j, e) -> {
+            if (getView() == null) { expLoading = false; swipe.setRefreshing(false); return; }
+            int total = 0;
+            if (j != null && Util.i(j, "code") == 1) {
+                JSONObject d = Util.obj(j, "data");
+                JSONArray recs = Util.arr(d, "list");
+                total = Util.i(d, "total");
+                for (int i = 0; i < recs.length(); i++) absorbRecord(recs.optJSONObject(i), synth, archiveIds, active);
+                if (recs.length() >= 200 && (total <= 0 || (page + 1) * 200 < total) && page < 5) {
+                    fetchExpiredPage(page + 1, guard + 1, archived, archiveIds, synth, active);
+                    return;
+                }
+            }
+            finishExpired(archived, synth);
+        });
+    }
+
+    private void absorbRecord(JSONObject r, Map<String, JSONObject> synth, Set<String> archiveIds, Set<String> active) {
+        if (r == null) return;
+        String tid = Util.s(r, "wechatShareTaskId");
+        if (tid.isEmpty() || archiveIds.contains(tid) || active.contains(tid)) return;
+        try {
+            JSONObject t = synth.get(tid);
+            if (t == null) {
+                t = new JSONObject();
+                t.put("id", tid).put("nbSynth", 1).put("isExpire", 1).put("isType", 0);
+                synth.put(tid, t);
+            }
+            if (Util.s(t, "title").isEmpty()) { String title = Util.s(r, "title"); if (!title.isEmpty()) t.put("title", title); }
+            JSONArray ex = r.optJSONArray("extraInfo");
+            if (ex != null && ex.length() > 0) {
+                String media = ex.optString(0, "").replace("媒体平台：", "");
+                if (!media.isEmpty()) { t.put("nbMedia", media); t.put("columnName", media); }
+            }
+            String ct = Util.s(r, "createTime");
+            if (!ct.isEmpty()) {
+                String lt = Util.s(t, "nbLastTime");
+                if (lt.isEmpty() || ct.compareTo(lt) > 0) t.put("nbLastTime", ct);
+                String c0 = Util.s(t, "createTime");
+                if (c0.isEmpty() || ct.compareTo(c0) > 0) t.put("createTime", ct).put("releaseTime", ct);
+            }
+            t.put("nbPoints", Util.i(t, "nbPoints") + Util.i(r, "integral"));
+            int it2 = Util.i(r, "integralType"), src = Util.i(r, "integralSourceType");
+            int bits = Util.i(t, "isType");
+            String typeKey = null;
+            if (it2 == 1 || it2 == 16 || it2 == 17) { bits |= 4; typeKey = "shareStatus"; }
+            else if (it2 == 4) { bits |= 1; typeKey = "commentStatus"; }
+            else if (it2 == 9) { bits |= 8; typeKey = "cincStatus"; }
+            else if (it2 == 5) { bits |= 2; typeKey = "likeStatus"; }
+            else if (it2 == 21) { bits |= 16; typeKey = "lincStatus"; }
+            if (it2 == 1 && !(src == 560 || src == 561 || src == 565)) typeKey = null;
+            if (bits != 0) t.put("isType", bits);
+            if (typeKey != null) t.put(typeKey, 1);
+        } catch (Exception ignored) {}
+    }
+
+    private void finishExpired(JSONArray archived, Map<String, JSONObject> synth) {
+        expLoading = false;
+        if (swipe != null) swipe.setRefreshing(false);
+        List<JSONObject> merged = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < archived.length(); i++) {
+            JSONObject a = archived.optJSONObject(i);
+            if (a == null) continue;
+            String id = Util.s(a, "id");
+            if (id.isEmpty() || seen.contains(id)) continue;
+            seen.add(id); merged.add(a);
+        }
+        for (JSONObject s : synth.values()) {
+            String id = Util.s(s, "id");
+            if (id.isEmpty() || seen.contains(id)) continue;
+            seen.add(id); merged.add(s);
+        }
+        merged.sort((a, b) -> {
+            String ta = Util.s(a, "createTime"), tb = Util.s(b, "createTime");
+            if (ta.isEmpty()) ta = Util.s(a, "nbLastTime");
+            if (tb.isEmpty()) tb = Util.s(b, "nbLastTime");
+            return tb.compareTo(ta);
+        });
+        while (all.length() > 0) all.remove(0);
+        for (int i = 0; i < merged.size() && i < 800; i++) all.put(merged.get(i));
+        rebuild();
+    }
+
     private void rebuild() {
-        rows.length();
         while (rows.length() > 0) rows.remove(0);
         for (int i = 0; i < all.length(); i++) {
             JSONObject it = all.optJSONObject(i);
@@ -229,10 +446,12 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         List<JSONObject> list = new ArrayList<>();
         for (int i = 0; i < rows.length(); i++) { JSONObject o = rows.optJSONObject(i); if (o != null) list.add(o); }
         adapter.submit(list);
+        updateTodayUi();
         if (rows.length() > 0) tvEmpty.setVisibility(View.GONE);
         else {
             tvEmpty.setVisibility(View.VISIBLE);
-            tvEmpty.setText(lastErr ? "加载失败\n下拉重试" : (all.length() > 0 ? "没有记录\n换个筛选条件试试" : "没有记录"));
+            if ("expired".equals(filter)) tvEmpty.setText("还没有历史头条\n打开过的头条会自动归档到这里");
+            else tvEmpty.setText(lastErr ? "加载失败\n下拉重试" : (all.length() > 0 ? "没有记录\n换个筛选条件试试" : "没有记录"));
         }
         int due = Util.dueSoonCount(all);
         if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).updateDueBadge(due);
@@ -269,6 +488,7 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         if (btnFilter == null) return;
         String t;
         switch (filter) {
+            case "expired": t = "已过期"; break;
             case "today": t = "今天"; break;
             case "3": t = "近3天"; break;
             case "7": t = "近7天"; break;
@@ -281,50 +501,70 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         btnFilter.setText(t);
     }
 
+    /** 一键分享（2.9.73）：先全量检测每篇已得渠道，再只补缺失渠道。 */
     private void oneKey() {
         if (sharing) return;
-        List<JSONObject> need = new ArrayList<>();
+        if (Demo.enabled) { Ui.toast(requireContext(), "演示模式：所有头条都已拿满分享分"); return; }
+        final List<JSONObject> pool = new ArrayList<>();
         for (int i = 0; i < rows.length(); i++) {
             JSONObject it = rows.optJSONObject(i);
-            if (it == null) continue;
-            if ((Util.i(it, "isType") & 4) == 0) continue;
-            if (Util.doneForType(it, 4)) continue;
-            if (Util.i(it, "shareStatus") == -1) continue;
-            need.add(it);
+            if (it != null && !Util.s(it, "id").isEmpty()) pool.add(it);
         }
-        if (need.isEmpty()) { Ui.toast(requireContext(), "没有需要分享的头条"); return; }
-        sharing = true; stopShare = false; shareOk = 0; shareTotal = need.size();
-        final Ui.Loading load = new Ui.Loading(requireActivity(), "分享中 0/" + shareTotal, () -> {
+        if (pool.isEmpty()) { Ui.toast(requireContext(), "没有可分享的头条"); return; }
+        sharing = true; stopShare = false; shareOk = 0; sharePartial = 0;
+        if (getActivity() != null) getActivity().invalidateOptionsMenu();
+        final Ui.Loading[] ld = new Ui.Loading[1];
+        ld[0] = new Ui.Loading(requireActivity(), "正在静默检测每篇得分状态…", () -> {
             if (stopShare) return;
             stopShare = true;
-            finishShare(true);
+            finishOneKeyShare(true);
         });
-        load.show();
-        final int[] idx = {0};
-        final Runnable[] step = new Runnable[1];
-        final Ui.Loading[] holder = {load};
-        step[0] = () -> {
-            if (stopShare || holder[0] == null) return;
-            if (idx[0] >= need.size()) { finishShare(false); return; }
-            holder[0].setText("分享中 " + (idx[0] + 1) + "/" + shareTotal);
-            JSONObject it = need.get(idx[0]);
-            idx[0]++;
-            Api.scoreShare(requireContext().getApplicationContext(), Util.s(it, "id"), () -> {
-                shareOk++;
-                handler.postDelayed(() -> { if (!stopShare) step[0].run(); }, 600);
-            });
-        };
-        currentShareLoading = load;
-        step[0].run();
+        currentShareLoading = ld[0];
+        ld[0].show();
+        Api.fetchShareStateMap(requireContext().getApplicationContext(), map -> {
+            if (stopShare || getView() == null) return;
+            List<JSONObject> need = new ArrayList<>();
+            List<Set<Integer>> known = new ArrayList<>();
+            for (JSONObject it : pool) {
+                Set<Integer> have = map.get(Util.s(it, "id"));
+                if (have == null) have = new HashSet<>();
+                if (Api.shareFull(have)) continue;
+                need.add(it); known.add(have);
+            }
+            if (need.isEmpty()) {
+                stopShare = true;
+                if (currentShareLoading != null) currentShareLoading.dismiss();
+                sharing = false;
+                if (getActivity() != null) getActivity().invalidateOptionsMenu();
+                Ui.toast(requireContext(), "所有头条都已拿满 3 分");
+                return;
+            }
+            final int total = need.size();
+            final int[] idx = {0};
+            final Runnable[] step = new Runnable[1];
+            step[0] = () -> {
+                if (stopShare || currentShareLoading == null) return;
+                if (idx[0] >= total) { stopShare = true; finishOneKeyShare(false); return; }
+                currentShareLoading.setText("正在补分 " + (idx[0] + 1) + "/" + total);
+                JSONObject it = need.get(idx[0]);
+                Set<Integer> have = known.get(idx[0]);
+                idx[0]++;
+                Api.scoreShareWithHave(requireContext().getApplicationContext(), Util.s(it, "id"), have, full -> {
+                    if (full) shareOk++; else sharePartial++;
+                    handler.postDelayed(() -> { if (!stopShare) step[0].run(); }, 600);
+                });
+            };
+            step[0].run();
+        });
     }
 
-    private Ui.Loading currentShareLoading;
-
-    private void finishShare(boolean cancelled) {
+    private void finishOneKeyShare(boolean cancelled) {
         sharing = false;
         if (currentShareLoading != null) { currentShareLoading.dismiss(); currentShareLoading = null; }
+        if (getActivity() != null) getActivity().invalidateOptionsMenu();
         if (getContext() == null) return;
-        Ui.toast(requireContext(), (cancelled ? "已取消，完成 " : "完成 ") + shareOk + " 条");
+        String tail = sharePartial > 0 ? "，" + sharePartial + " 篇没打满（可再点一次补）" : "";
+        Ui.toast(requireContext(), (cancelled ? "已取消，补满 " : "已补满 ") + shareOk + " 篇" + tail);
         load();
     }
 }

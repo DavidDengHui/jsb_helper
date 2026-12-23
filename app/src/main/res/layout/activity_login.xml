@@ -199,6 +199,17 @@
                     android:padding="4dp"
                     android:scaleType="fitCenter" />
             </LinearLayout>
+        <TextView
+            android:id="@+id/btnForgot"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="6dp"
+            android:padding="8dp"
+            android:text="忘记密码？"
+            android:textColor="@color/accent"
+            android:textSize="13sp" />
+
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton

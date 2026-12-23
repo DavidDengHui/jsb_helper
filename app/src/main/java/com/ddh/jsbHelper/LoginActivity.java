@@ -36,6 +36,9 @@ public class LoginActivity extends AppCompatActivity {
     private MaterialButton btnSend, btnLogin, btnPick;
     private TextView tvTip;
     private ImageView ivCaptcha;
+    private TextView btnForgot;
+    private MaterialButtonToggleGroup modeGroupRef;
+    private androidx.activity.result.ActivityResultLauncher<Intent> forgotLauncher;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -52,6 +55,17 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_login);
+        forgotLauncher = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                String acc = result.getData().getStringExtra("account");
+                if (acc != null && !acc.isEmpty()) etAcct.setText(acc);
+                modeGroupRef.check(R.id.btnModePwd);
+                mode = 1; smsBox.setVisibility(View.GONE); pwdBox.setVisibility(View.VISIBLE);
+                etPwd.setText(""); etCaptcha.setText("");
+                loadCaptcha();
+                setTip("密码已重置，请输入新密码登录");
+            }
+        });
         smsBox = findViewById(R.id.smsBox);
         pwdBox = findViewById(R.id.pwdBox);
         etPhone = findViewById(R.id.etPhone);
@@ -65,6 +79,9 @@ public class LoginActivity extends AppCompatActivity {
         tvTip = findViewById(R.id.tvTip);
         ivCaptcha = findViewById(R.id.ivCaptcha);
         MaterialButtonToggleGroup group = findViewById(R.id.modeGroup);
+        modeGroupRef = group;
+        btnForgot = findViewById(R.id.btnForgot);
+        btnForgot.setOnClickListener(v -> forgotLauncher.launch(new Intent(this, ForgotPasswordActivity.class)));
 
         group.addOnButtonCheckedListener((g, checkedId, isChecked) -> {
             if (!isChecked) return;

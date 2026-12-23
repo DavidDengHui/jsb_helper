@@ -11,8 +11,6 @@ import android.os.Build;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
-import com.google.android.material.color.DynamicColors;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -24,6 +22,7 @@ public class App extends Application {
     public static final String ACTION_LOGOUT = "com.ddh.jsbHelper.LOGOUT";
     public static final String ACTION_REFRESH = "com.ddh.jsbHelper.REFRESH";
     public static final String CHANNEL_DUE = "nb_due";
+    public static final String CHANNEL_NEW = "nb_new";
     private static App inst;
 
     public static App get() { return inst; }
@@ -33,12 +32,13 @@ public class App extends Application {
         super.onCreate();
         inst = this;
         applyAppearance(this);
-        DynamicColors.applyToActivitiesIfAvailable(this);
         NotificationChannel ch = new NotificationChannel(CHANNEL_DUE, "到期提醒", NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("头条截止前 1 小时通知");
         ch.enableVibration(true);
+        NotificationChannel ch2 = new NotificationChannel(CHANNEL_NEW, "新头条提醒", NotificationManager.IMPORTANCE_DEFAULT);
+        ch2.setDescription("发现新发布头条时通知");
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm != null) nm.createNotificationChannel(ch);
+        if (nm != null) { nm.createNotificationChannel(ch); nm.createNotificationChannel(ch2); }
     }
 
     public static void applyAppearance(Context c) {
@@ -53,6 +53,24 @@ public class App extends Application {
     }
 
     public static void refresh() { broadcast(inst, ACTION_REFRESH); }
+
+    /** 新头条提醒：需要通知权限；点击打开助手。 */
+    public static void notifyNewTasks(Context c, int count) {
+        if (count <= 0) return;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        Intent open = new Intent(c, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, 2301, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        android.app.Notification.Builder b = new android.app.Notification.Builder(c, CHANNEL_NEW)
+                .setSmallIcon(R.drawable.ic_stat_note)
+                .setContentTitle("发现 " + count + " 条新头条")
+                .setContentText("点开查看并及时完成")
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .setCategory(android.app.Notification.CATEGORY_SOCIAL);
+        try { nm.notify(2301, b.build()); } catch (SecurityException ignored) {}
+    }
 
     /** 清会话与缓存，保留账号簿、密码与本地偏好。 */
     public static void logout(Context c) {

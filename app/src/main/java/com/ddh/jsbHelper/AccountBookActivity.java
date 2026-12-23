@@ -76,6 +76,7 @@ public class AccountBookActivity extends AppCompatActivity {
         adapter = new Adapter(); rv.setAdapter(adapter);
         root.addView(rv, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+        getSupportFragmentManager().setFragmentResultListener("book_changed", this, (k, bundle) -> loadLocal());
         loadLocal();
         Api.post(this, "integralController/wapreq/userIntegralRankListV2", page(), (j, e) -> {
             if (j == null) return;
@@ -143,12 +144,8 @@ public class AccountBookActivity extends AppCompatActivity {
             JSONObject o = rows.get(pos);
             String n = Util.s(o, "n"), u = Util.s(o, "u");
             h.title.setText(n.isEmpty() ? u : n);
-            h.sub.setText("工号 " + u + " · 点按复制");
-            h.itemView.setOnClickListener(v -> {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("工号", u));
-                Ui.toast(AccountBookActivity.this, "已复制工号");
-            });
+            h.sub.setText("工号 " + u + " · 点按查看账号详情");
+            h.itemView.setOnClickListener(v -> AccountDetailSheet.newInstance(o).show(getSupportFragmentManager(), "acct"));
             h.itemView.setOnLongClickListener(v -> {
                 Ui.confirm(AccountBookActivity.this, "删除记录", "从本机账号簿中移除「" + (n.isEmpty() ? u : n) + "」？", "删除", true, () -> {
                     JSONArray a = Prefs.bookLoad(AccountBookActivity.this), n2 = new JSONArray();
