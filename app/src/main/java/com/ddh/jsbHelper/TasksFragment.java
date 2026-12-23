@@ -43,7 +43,7 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
     private RecyclerView recycler;
     private TaskAdapter adapter;
     private SwipeRefreshLayout swipe;
-    private TextView tvEmpty, tvTodayPts, tvTodayNew;
+    private TextView tvEmpty, tvTodayPts, tvTodayNew, tvExpFoot;
     private View todayCard;
     private TextInputEditText etSearch;
     private MaterialButton btnFilter;
@@ -51,7 +51,11 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
     private String filter = "live", cs = "", ce = "", q = "";
     private final Set<String> selIds = new HashSet<>(), selNames = new HashSet<>();
     private JSONArray tags = new JSONArray();
-    private boolean busy = false, lastErr = false, tagsLoading = false, expLoading = false;
+    private boolean busy = false, lastErr = false, tagsLoading = false, expLoading = false, expEnd = false;
+    private int expPage = 0;
+    private JSONArray expArchived = new JSONArray();
+    private Set<String> expArchiveIds = new HashSet<>(), expActive = new HashSet<>();
+    private Map<String, JSONObject> expSynth = new LinkedHashMap<>();
     private int kind = 0;
     private boolean sharing = false, stopShare = false;
     private int shareOk = 0, sharePartial = 0;
@@ -101,11 +105,21 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         todayCard = v.findViewById(R.id.todayCard);
         tvTodayPts = v.findViewById(R.id.tvTodayPts);
         tvTodayNew = v.findViewById(R.id.tvTodayNew);
+        tvExpFoot = v.findViewById(R.id.tvExpFoot);
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new TaskAdapter(this::openDetail);
         recycler.setAdapter(adapter);
         swipe.setColorSchemeResources(R.color.accent);
         swipe.setOnRefreshListener(this::load);
+        recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                if (dy <= 0 || !"expired".equals(filter) || expLoading || expEnd || Demo.enabled) return;
+                RecyclerView.LayoutManager lm = recyclerView.getLayoutManager();
+                if (!(lm instanceof LinearLayoutManager)) return;
+                int last = ((LinearLayoutManager) lm).findLastVisibleItemPosition();
+                if (last >= adapter.getItemCount() - 5) loadExpiredMore();
+            }
+        });
         btnFilter.setOnClickListener(x -> openFilter());
         kindGroup.setOnCheckedStateChangeListener((g, ids) -> {
             int id = ids.isEmpty() ? R.id.chipAll : ids.get(0);
@@ -229,6 +243,7 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         if (busy) return;
         if ("expired".equals(filter)) { loadExpired(); return; }
         busy = true;
+        if (tvExpFoot != null) tvExpFoot.setVisibility(View.GONE);
         final String sk = Prefs.sessKey(requireContext());
         final String fl = filter.isEmpty() ? "live" : filter;
         Api.fetchAllTasks(requireContext().getApplicationContext(), q, fl, cs, ce, (arr, err) -> {
@@ -324,48 +339,68 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         tvTodayNew.setText("今日发布头条  分享 " + newShare + " · 评论 " + newComment + " · 点赞 " + newLike);
     }
 
-    /** 已过期：本地归档 + 积分流水反查，服务端不再下发过期头条。 */
+    /** 已过期：本地归档 + 积分流水反查；滚动触底继续翻积分流水。 */
     private void loadExpired() {
         if (expLoading) return;
         expLoading = true;
+        expEnd = false;
+        expPage = 0;
         lastErr = false;
         swipe.setRefreshing(true);
-        final JSONArray archived = Prefs.archiveAll(requireContext());
-        final Set<String> archiveIds = new HashSet<>();
-        for (int i = 0; i < archived.length(); i++) {
-            JSONObject o = archived.optJSONObject(i);
-            if (o != null) archiveIds.add(Util.s(o, "id"));
+        while (all.length() > 0) all.remove(0);
+        expArchived = Prefs.archiveAll(requireContext());
+        expArchiveIds = new HashSet<>();
+        for (int i = 0; i < expArchived.length(); i++) {
+            JSONObject o = expArchived.optJSONObject(i);
+            if (o != null) expArchiveIds.add(Util.s(o, "id"));
         }
-        final Map<String, JSONObject> synth = new LinkedHashMap<>();
-        final Set<String> active = new HashSet<>();
+        expSynth = new LinkedHashMap<>();
+        expActive = new HashSet<>();
+        if (all.length() == 0 && tvEmpty != null) { tvEmpty.setVisibility(View.VISIBLE); tvEmpty.setText("正在翻历史头条…"); }
+        rebuild();
+        updateExpFoot();
+        final String sk = Prefs.sessKey(requireContext());
         Api.fetchAllTasks(requireContext().getApplicationContext(), null, "live", null, null, (arr, err) -> {
-            if (getView() == null) { expLoading = false; swipe.setRefreshing(false); return; }
+            if (getView() == null || !sk.equals(Prefs.sessKey(requireContext()))) {
+                expLoading = false; swipe.setRefreshing(false); return;
+            }
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
-                if (o != null) active.add(Util.s(o, "id"));
+                if (o != null) expActive.add(Util.s(o, "id"));
             }
-            fetchExpiredPage(1, 0, archived, archiveIds, synth, active);
+            fetchExpiredPage(1);
         });
     }
 
-    private void fetchExpiredPage(int page, int guard, JSONArray archived, Set<String> archiveIds, Map<String, JSONObject> synth, Set<String> active) {
-        if (guard > 5) { finishExpired(archived, synth); return; }
+    private void loadExpiredMore() {
+        if (expLoading || expEnd) return;
+        expLoading = true;
+        updateExpFoot();
+        fetchExpiredPage(expPage + 1);
+    }
+
+    private void fetchExpiredPage(int page) {
+        final String sk = Prefs.sessKey(requireContext());
         JSONObject b = new JSONObject();
         try { b.put("pageNo", page).put("pageSize", 200); } catch (Exception ignored) {}
         Api.post(requireContext().getApplicationContext(), "integralController/wapreq/myIntegralRecords", b, (j, e) -> {
-            if (getView() == null) { expLoading = false; swipe.setRefreshing(false); return; }
-            int total = 0;
-            if (j != null && Util.i(j, "code") == 1) {
+            if (getView() == null || !sk.equals(Prefs.sessKey(requireContext()))) {
+                expLoading = false; swipe.setRefreshing(false); return;
+            }
+            boolean ok = j != null && Util.i(j, "code") == 1;
+            if (ok) {
                 JSONObject d = Util.obj(j, "data");
                 JSONArray recs = Util.arr(d, "list");
-                total = Util.i(d, "total");
-                for (int i = 0; i < recs.length(); i++) absorbRecord(recs.optJSONObject(i), synth, archiveIds, active);
-                if (recs.length() >= 200 && (total <= 0 || (page + 1) * 200 < total) && page < 5) {
-                    fetchExpiredPage(page + 1, guard + 1, archived, archiveIds, synth, active);
-                    return;
-                }
+                int total = Util.i(d, "total");
+                for (int i = 0; i < recs.length(); i++) absorbRecord(recs.optJSONObject(i), expSynth, expArchiveIds, expActive);
+                expPage = page;
+                expEnd = recs.length() < 200 || recs.length() == 0 || (total > 0 && page * 200 >= total) || page >= 30;
+            } else {
+                if (page <= 1) expEnd = true;
             }
-            finishExpired(archived, synth);
+            expLoading = false;
+            swipe.setRefreshing(false);
+            finishExpired(ok || page <= 1);
         });
     }
 
@@ -408,19 +443,17 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         } catch (Exception ignored) {}
     }
 
-    private void finishExpired(JSONArray archived, Map<String, JSONObject> synth) {
-        expLoading = false;
-        if (swipe != null) swipe.setRefreshing(false);
+    private void finishExpired(boolean ok) {
         List<JSONObject> merged = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (int i = 0; i < archived.length(); i++) {
-            JSONObject a = archived.optJSONObject(i);
+        for (int i = 0; i < expArchived.length(); i++) {
+            JSONObject a = expArchived.optJSONObject(i);
             if (a == null) continue;
             String id = Util.s(a, "id");
             if (id.isEmpty() || seen.contains(id)) continue;
             seen.add(id); merged.add(a);
         }
-        for (JSONObject s : synth.values()) {
+        for (JSONObject s : expSynth.values()) {
             String id = Util.s(s, "id");
             if (id.isEmpty() || seen.contains(id)) continue;
             seen.add(id); merged.add(s);
@@ -432,8 +465,20 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
             return tb.compareTo(ta);
         });
         while (all.length() > 0) all.remove(0);
-        for (int i = 0; i < merged.size() && i < 800; i++) all.put(merged.get(i));
+        for (int i = 0; i < merged.size() && i < 3000; i++) all.put(merged.get(i));
+        if (!ok) lastErr = true;
         rebuild();
+        updateExpFoot();
+    }
+
+    private void updateExpFoot() {
+        if (tvExpFoot == null) return;
+        if (!"expired".equals(filter)) { tvExpFoot.setVisibility(View.GONE); return; }
+        tvExpFoot.setVisibility(View.VISIBLE);
+        if (expLoading) tvExpFoot.setText("正在加载…");
+        else if (lastErr) tvExpFoot.setText("加载失败，继续上滑重试");
+        else if (expEnd) tvExpFoot.setText("共 " + all.length() + " 条历史头条 · 没有更多了");
+        else tvExpFoot.setText("继续上滑加载更多");
     }
 
     private void rebuild() {
@@ -447,10 +492,11 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         for (int i = 0; i < rows.length(); i++) { JSONObject o = rows.optJSONObject(i); if (o != null) list.add(o); }
         adapter.submit(list);
         updateTodayUi();
+        updateExpFoot();
         if (rows.length() > 0) tvEmpty.setVisibility(View.GONE);
         else {
             tvEmpty.setVisibility(View.VISIBLE);
-            if ("expired".equals(filter)) tvEmpty.setText("还没有历史头条\n打开过的头条会自动归档到这里");
+            if ("expired".equals(filter)) tvEmpty.setText(expLoading ? "正在翻历史头条…" : (!expEnd ? "继续上滑加载更多" : (lastErr ? "加载失败\n下拉重试" : "还没有历史头条\n打开过的头条会自动归档到这里")));
             else tvEmpty.setText(lastErr ? "加载失败\n下拉重试" : (all.length() > 0 ? "没有记录\n换个筛选条件试试" : "没有记录"));
         }
         int due = Util.dueSoonCount(all);

@@ -18,6 +18,7 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -241,6 +242,56 @@ public final class Util {
         if (p.startsWith("http")) return p;
         if (p.startsWith("/")) return Api.HOST + p;
         return Api.HOST + "/" + p;
+    }
+
+    /** GitHub 下载链接走加速反代（应用内打开更新包时使用）。 */
+    public static String acceleratedGithub(String u) {
+        if (u == null) return "";
+        String t = u.trim();
+        if (t.isEmpty()) return "";
+        if (t.startsWith("https://github.com/") || t.startsWith("https://raw.githubusercontent.com/"))
+            return "https://gh-proxy.org/" + t;
+        return t;
+    }
+
+    /** 公告/正文图片的多线路候选：jsDelivr → gitmirror → 直连 → 反代，按可用性逐个尝试。 */
+    public static List<String> imageCandidates(String src) {
+        LinkedHashSet<String> out = new LinkedHashSet<>();
+        if (src == null || src.trim().isEmpty()) return new ArrayList<>(out);
+        String s = src.trim();
+        String real = s;
+        int i1 = s.indexOf("https://");
+        if (i1 >= 0) {
+            int i2 = s.indexOf("https://", i1 + 8);
+            if (i2 > 0) real = s.substring(i2);
+        }
+        String owner = null, repo = null, branch = null, rest = null;
+        try {
+            android.net.Uri u = android.net.Uri.parse(real);
+            String host = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.US);
+            if ("raw.githubusercontent.com".equals(host)) {
+                List<String> seg = u.getPathSegments();
+                if (seg.size() >= 4) { owner = seg.get(0); repo = seg.get(1); branch = seg.get(2); rest = android.text.TextUtils.join("/", seg.subList(3, seg.size())); }
+            } else if ("github.com".equals(host)) {
+                List<String> seg = u.getPathSegments();
+                if (seg.size() >= 5 && "raw".equals(seg.get(2))) {
+                    owner = seg.get(0); repo = seg.get(1); branch = seg.get(3); rest = android.text.TextUtils.join("/", seg.subList(4, seg.size()));
+                    real = "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/" + rest;
+                }
+            }
+        } catch (Exception ignored) {}
+        if (owner != null && repo != null && branch != null && rest != null) {
+            out.add("https://gcore.jsdelivr.net/gh/" + owner + "/" + repo + "@" + branch + "/" + rest);
+            out.add("https://fastly.jsdelivr.net/gh/" + owner + "/" + repo + "@" + branch + "/" + rest);
+            out.add("https://raw.gitmirror.com/" + owner + "/" + repo + "/" + branch + "/" + rest);
+            out.add(real);
+            String[] prefixes = {"https://gh-proxy.org/", "https://v4.gh-proxy.org/", "https://gh-proxy.com/", "https://ghfast.top/", "https://cdn.gh-proxy.org/"};
+            for (String pre : prefixes) out.add(pre + real);
+        } else {
+            out.add(s);
+            if (!real.equals(s)) out.add(real);
+        }
+        return new ArrayList<>(out);
     }
 
     public static int color(String hex) {

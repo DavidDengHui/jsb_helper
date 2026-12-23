@@ -54,19 +54,31 @@ public final class ImageLoader {
     }
 
     public static Bitmap fetchBitmap(String path, int reqW, int reqH) {
-        String direct = Util.imageUrl(path);
-        byte[] data = httpBytes(direct);
-        if (data == null && !path.startsWith("http")) data = httpBytes(Util.signedUrl(path));
-        if (data == null) return null;
-        return decode(data, reqW, reqH);
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        if (path == null || path.isEmpty()) return null;
+        if (path.startsWith("http")) {
+            urls.addAll(Util.imageCandidates(path));
+        } else {
+            urls.add(Util.imageUrl(path));
+            urls.add(Util.signedUrl(path));
+        }
+        for (String u : urls) {
+            byte[] data = httpBytes(u, 7000, 14000);
+            if (data != null && data.length > 100) {
+                Bitmap bm = decode(data, reqW, reqH);
+                if (bm != null) return bm;
+            }
+        }
+        return null;
     }
 
-    private static byte[] httpBytes(String u) {
+    private static byte[] httpBytes(String u, int connectMs, int readMs) {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(u).openConnection();
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(25000);
+            conn.setConnectTimeout(connectMs);
+            conn.setReadTimeout(readMs);
+            conn.setInstanceFollowRedirects(true);
             conn.setUseCaches(true);
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) return null;

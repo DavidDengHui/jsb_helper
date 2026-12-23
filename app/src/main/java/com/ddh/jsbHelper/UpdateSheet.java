@@ -84,7 +84,7 @@ public class UpdateSheet extends BottomSheetDialogFragment {
             if (newer && !hUrl.isEmpty()) {
                 new MaterialAlertDialogBuilder(c).setTitle("发现新版本 v" + hVer)
                         .setMessage("记事本助手当前 v" + Api.VERSION + "\n\n本软件专有渠道提供 Android 原生安装包（APK），点击立即更新将打开下载页面。")
-                        .setNegativeButton("稍后", null).setPositiveButton("立即更新", (d, w) -> openUrl(requireActivity(), hUrl)).show();
+                        .setNegativeButton("稍后", null).setPositiveButton("立即更新", (d, w) -> openDownload(requireActivity(), hUrl)).show();
             } else {
                 checkHelperUpdate(requireActivity());
             }
@@ -113,7 +113,7 @@ public class UpdateSheet extends BottomSheetDialogFragment {
         String uIos = downloadURLIn(src, "com.fuzhou.news.notepad");
         if (uIos.isEmpty()) uIos = Api.PORT_IPA;
         final String fIos = uIos;
-        root.addView(row(c, "记事本 · 苹果版", "iOS 安装包（浏览器下载）", vn.isEmpty() ? "" : "v" + vn, false, v -> openUrl(requireActivity(), fIos)));
+        root.addView(row(c, "记事本 · 苹果版", "iOS 安装包（浏览器下载）", vn.isEmpty() ? "" : "v" + vn, false, v -> openDownload(requireActivity(), fIos)));
         root.addView(Ui.divider(c));
 
         // 更新源
@@ -241,6 +241,8 @@ public class UpdateSheet extends BottomSheetDialogFragment {
         return "";
     }
 
+    static void openDownload(Activity a, String u) { openUrl(a, Util.acceleratedGithub(u)); }
+
     static void openUrl(Activity a, String u) {
         if (a == null || u == null || u.isEmpty()) { Ui.toast(a, "地址无效"); return; }
         try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
@@ -281,7 +283,7 @@ public class UpdateSheet extends BottomSheetDialogFragment {
                 String msg = "发现新版本 v" + lv + "\n记事本助手当前 v" + Api.VERSION + (note.isEmpty() ? "" : "\n" + note)
                         + "\n\n更新渠道：本软件专有渠道（Android APK）";
                 MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(a).setTitle("版本更新").setMessage(msg).setNegativeButton("稍后", null);
-                if (!url.isEmpty()) b.setPositiveButton("立即更新", (x, w) -> openUrl(a, url));
+                if (!url.isEmpty()) b.setPositiveButton("立即更新", (x, w) -> openDownload(a, url));
                 else b.setPositiveButton("好", null);
                 b.show();
             } else {
