@@ -83,19 +83,19 @@ public class PermissionsActivity extends AppCompatActivity {
 
     private void render() {
         listBox.removeAllViews();
-        listBox.addView(row("通", "通知", "到期提醒、新头条与更新通知",
+        listBox.addView(row(R.drawable.ic_bell, R.color.accent, "通知", "到期提醒、新头条与更新通知",
                 notifGranted() ? "已允许" : "未授权", notifGranted(), v -> onNotifyClick()));
 
         boolean bioOk = BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS;
-        listBox.addView(row("生", "指纹 / 面容 / 锁屏", "解锁保护与敏感操作验证",
+        listBox.addView(row(R.drawable.ic_security, R.color.green, "指纹 / 面容 / 锁屏", "解锁保护与敏感操作验证",
                 bioOk ? "可验证" : "未设置", bioOk, v -> onBioClick(bioOk)));
 
-        listBox.addView(row("照", "照片和视频", "系统照片选择器（无需额外权限）", "可用", true, v -> Ui.toast(this, "系统照片选择器无需额外授权")));
-        listBox.addView(row("网", "网络访问", "登录、列表、统计、上传与更新检查", "已允许", true, v -> Ui.toast(this, "网络访问为安装时权限，始终允许")));
-        listBox.addView(row("剪", "剪贴板", "仅前台复制账号、工号与链接", "可用", true, v -> Ui.toast(this, "本应用只在前台写入剪贴板")));
+        listBox.addView(row(R.drawable.ic_image, R.color.purple, "照片和视频", "系统照片选择器（无需额外权限）", "可用", true, v -> Ui.toast(this, "系统照片选择器无需额外授权")));
+        listBox.addView(row(R.drawable.ic_globe, R.color.teal, "网络访问", "登录、列表、统计、上传与更新检查", "已允许", true, v -> Ui.toast(this, "网络访问为安装时权限，始终允许")));
+        listBox.addView(row(R.drawable.ic_clipboard, R.color.orange, "剪贴板", "仅前台复制账号、工号与链接", "可用", true, v -> Ui.toast(this, "本应用只在前台写入剪贴板")));
     }
 
-    private android.view.View row(String icon, String title, String desc, String status, boolean ok, android.view.View.OnClickListener click) {
+    private android.view.View row(int iconRes, int colorRes, String title, String desc, String status, boolean ok, android.view.View.OnClickListener click) {
         MaterialCardView card = Ui.card(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);
@@ -104,10 +104,7 @@ public class PermissionsActivity extends AppCompatActivity {
         box.setBackgroundResource(Ui.selectable(this));
         box.setOnClickListener(click);
 
-        TextView ic = Ui.text(this, icon, 15, R.color.white, true);
-        ic.setGravity(Gravity.CENTER);
-        ic.setBackgroundResource(R.drawable.circle_accent);
-        box.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
+        box.addView(Ui.iconTile(this, iconRes, colorRes), new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);

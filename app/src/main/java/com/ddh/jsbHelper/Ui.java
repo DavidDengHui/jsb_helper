@@ -11,6 +11,8 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -131,23 +133,24 @@ public final class Ui {
         return v;
     }
 
-    /** 小米风格彩色圆角图标块。 */
-    public static TextView iconTile(Context c, String glyph, int bgColorRes) {
-        TextView t = new TextView(c);
-        t.setText(glyph == null ? "" : glyph);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        t.setTextColor(color(c, R.color.white));
-        t.setGravity(Gravity.CENTER);
+    /** 小米风格彩色圆角图标块：真实矢量图标 + 彩色圆角底。 */
+    public static FrameLayout iconTile(Context c, int iconRes, int bgColorRes) {
+        FrameLayout box = new FrameLayout(c);
         GradientDrawable gd = new GradientDrawable();
         gd.setShape(GradientDrawable.RECTANGLE);
         gd.setCornerRadius(dp(c, 12));
         gd.setColor(color(c, bgColorRes));
-        t.setBackground(gd);
-        return t;
+        box.setBackground(gd);
+        ImageView iv = new ImageView(c);
+        iv.setImageResource(iconRes);
+        iv.setColorFilter(color(c, R.color.white));
+        iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(c, 20), dp(c, 20), Gravity.CENTER);
+        box.addView(iv, lp);
+        return box;
     }
 
-    public static LinearLayout rowIcon(Context c, String glyph, int bgColorRes, String title, String subtitle, String value, boolean redValue, View.OnClickListener click) {
+    public static LinearLayout rowIcon(Context c, int iconRes, int bgColorRes, String title, String subtitle, String value, boolean redValue, View.OnClickListener click) {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -157,7 +160,7 @@ public final class Ui {
         row.setClickable(true);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
         row.setLayoutParams(rlp);
-        row.addView(iconTile(c, glyph, bgColorRes), new LinearLayout.LayoutParams(dp(c, 38), dp(c, 38)));
+        row.addView(iconTile(c, iconRes, bgColorRes), new LinearLayout.LayoutParams(dp(c, 38), dp(c, 38)));
 
         LinearLayout texts = new LinearLayout(c);
         texts.setOrientation(LinearLayout.VERTICAL);

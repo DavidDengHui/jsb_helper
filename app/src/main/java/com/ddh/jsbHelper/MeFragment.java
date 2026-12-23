@@ -77,18 +77,18 @@ public class MeFragment extends Fragment implements MainActivity.Refreshable {
         LinearLayout ab = new LinearLayout(c);
         ab.setOrientation(LinearLayout.VERTICAL);
         String phone = Demo.enabled ? Util.s(u, "telephone") : Prefs.phoneShow(c);
-        ab.addView(Ui.rowIcon(c, "机", R.color.green, "手机号码", null, phone, false, v -> copy("手机号码", phone)));
+        ab.addView(Ui.rowIcon(c, R.drawable.ic_phone, R.color.green, "手机号码", null, phone, false, v -> copy("手机号码", phone)));
         ab.addView(Ui.divider(c, 64));
         String account = Util.s(u, "userName"); if (account.isEmpty()) account = Util.s(u, "account");
         if (account.isEmpty()) account = Util.s(u, "username");
         final String facc = account;
-        ab.addView(Ui.rowIcon(c, "账", R.color.accent, "账号", null, account.isEmpty() ? "—" : account, false, v -> copy("账号", facc)));
+        ab.addView(Ui.rowIcon(c, R.drawable.ic_badge, R.color.accent, "账号", null, account.isEmpty() ? "—" : account, false, v -> copy("账号", facc)));
         ab.addView(Ui.divider(c, 64));
         String uid = Util.s(u, "userId");
         final String fuid = uid;
-        ab.addView(Ui.rowIcon(c, "号", R.color.teal, "用户编号", null, uid.isEmpty() ? "—" : uid, false, v -> copy("用户编号", fuid)));
+        ab.addView(Ui.rowIcon(c, R.drawable.ic_info, R.color.teal, "用户编号", null, uid.isEmpty() ? "—" : uid, false, v -> copy("用户编号", fuid)));
         ab.addView(Ui.divider(c, 64));
-        ab.addView(Ui.rowIcon(c, "簿", R.color.purple, "账号簿", null, Prefs.bookLoad(c).length() + " 人", false, v -> startActivity(new Intent(c, AccountBookActivity.class))));
+        ab.addView(Ui.rowIcon(c, R.drawable.ic_book, R.color.purple, "账号簿", null, Prefs.bookLoad(c).length() + " 人", false, v -> startActivity(new Intent(c, AccountBookActivity.class))));
         ac.addView(ab);
         add(ac);
 
@@ -96,15 +96,15 @@ public class MeFragment extends Fragment implements MainActivity.Refreshable {
         MaterialCardView mc = Ui.card(c);
         LinearLayout mb = new LinearLayout(c);
         mb.setOrientation(LinearLayout.VERTICAL);
-        mb.addView(Ui.rowIcon(c, "信", R.color.accent, "消息通知", null, noticeUnread > 0 ? noticeUnread + " 条未读" : "", noticeUnread > 0, v -> openList("notices", "消息通知")));
+        mb.addView(Ui.rowIcon(c, R.drawable.ic_chat, R.color.accent, "消息通知", null, noticeUnread > 0 ? noticeUnread + " 条未读" : "", noticeUnread > 0, v -> openList("notices", "消息通知")));
         mb.addView(Ui.divider(c, 64));
-        mb.addView(Ui.rowIcon(c, "反", R.color.orange, "我的反馈", null, feedbackUnread > 0 ? feedbackUnread + " 条未读" : "", feedbackUnread > 0, v -> openList("feedback_list", "我的反馈")));
+        mb.addView(Ui.rowIcon(c, R.drawable.ic_feedback, R.color.orange, "我的反馈", null, feedbackUnread > 0 ? feedbackUnread + " 条未读" : "", feedbackUnread > 0, v -> openList("feedback_list", "我的反馈")));
         mc.addView(mb);
         add(mc);
 
         content.addView(Ui.section(c, "设置"));
         MaterialCardView setCard = Ui.card(c);
-        setCard.addView(Ui.rowIcon(c, "设", R.color.accent, "设置", "通知、隐私、更新与账号管理", "", false, v -> startActivity(new Intent(c, SettingsActivity.class))));
+        setCard.addView(Ui.rowIcon(c, R.drawable.ic_settings, R.color.accent, "设置", "通知、隐私、更新与账号管理", "", false, v -> startActivity(new Intent(c, SettingsActivity.class))));
         add(setCard);
         TextView ver = Ui.text(c, "记事本助手 · 原生 Android 版 v" + Api.VERSION, 12, R.color.label3, false);
         ver.setGravity(Gravity.CENTER);

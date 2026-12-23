@@ -12,6 +12,8 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -44,8 +46,8 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
     private TaskAdapter adapter;
     private SwipeRefreshLayout swipe;
     private TextView tvEmpty, tvTodayPts, tvTodayNew, tvExpFoot;
-    private View todayCard;
-    private TextInputEditText etSearch;
+    private View todayCard, btnClearSearch;
+    private EditText etSearch;
     private MaterialButton btnFilter;
     private ChipGroup kindGroup;
     private String filter = "live", cs = "", ce = "", q = "";
@@ -100,6 +102,7 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         swipe = v.findViewById(R.id.swipe);
         tvEmpty = v.findViewById(R.id.tvEmpty);
         etSearch = v.findViewById(R.id.etSearch);
+        btnClearSearch = v.findViewById(R.id.btnClearSearch);
         btnFilter = v.findViewById(R.id.btnFilter);
         kindGroup = v.findViewById(R.id.kindGroup);
         todayCard = v.findViewById(R.id.todayCard);
@@ -130,10 +133,18 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
             if (actionId == EditorInfo.IME_ACTION_SEARCH) { hideKeyboard(); searchNow(); return true; }
             return false;
         });
+        btnClearSearch.setOnClickListener(x -> {
+            etSearch.setText("");
+            if (etSearch.getText() != null) etSearch.setSelection(0);
+            q = "";
+            handler.removeCallbacks(searchRunnable);
+            load();
+        });
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
             @Override public void onTextChanged(CharSequence s, int a, int c, int d) {}
             @Override public void afterTextChanged(Editable s) {
+                btnClearSearch.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
                 handler.removeCallbacks(searchRunnable);
                 if (s.length() == 0) { searchRunnable.run(); return; }
                 handler.postDelayed(searchRunnable, 500);

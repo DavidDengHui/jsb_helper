@@ -245,7 +245,7 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
 
         // ④ 队内积分排行
         com.google.android.material.card.MaterialCardView rc = Ui.card(c);
-        rc.addView(Ui.rowIcon(c, "榜", R.color.orange, "队内积分排行", "查看中队成员积分", "", false, v -> openList("rank", "队内积分排行")));
+        rc.addView(Ui.rowIcon(c, R.drawable.ic_stats_white, R.color.orange, "队内积分排行", "查看中队成员积分", "", false, v -> openList("rank", "队内积分排行")));
         addCard(rc);
         if (getActivity() != null) getActivity().invalidateOptionsMenu();
     }

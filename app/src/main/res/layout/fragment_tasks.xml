@@ -6,26 +6,53 @@
     android:background="@color/group_bg"
     android:orientation="vertical">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/tilSearch"
-        style="@style/Widget.Jsb.SearchInput"
+    <LinearLayout
+        android:id="@+id/searchBox"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="42dp"
         android:layout_marginLeft="14dp"
         android:layout_marginTop="4dp"
         android:layout_marginRight="14dp"
-        android:hint="搜索头条标题"
-        app:endIconMode="clear_text">
+        android:background="@drawable/bg_search_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <com.google.android.material.textfield.TextInputEditText
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginLeft="14dp"
+            android:contentDescription="搜索"
+            android:src="@drawable/ic_search"
+            app:tint="@color/label3" />
+
+        <EditText
             android:id="@+id/etSearch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="8dp"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="搜索头条标题"
             android:imeOptions="actionSearch"
             android:inputType="text"
+            android:paddingTop="0dp"
+            android:paddingBottom="0dp"
             android:singleLine="true"
-            android:textColor="@color/label" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:textColor="@color/label"
+            android:textColorHint="@color/label3"
+            android:textSize="14sp" />
+
+        <ImageView
+            android:id="@+id/btnClearSearch"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginRight="12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="清除搜索"
+            android:src="@drawable/ic_close"
+            android:visibility="gone"
+            app:tint="@color/label3" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
