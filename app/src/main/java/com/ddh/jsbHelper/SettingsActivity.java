@@ -61,7 +61,7 @@ public class SettingsActivity extends AppCompatActivity {
         ScrollView sv = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(Ui.dp(this, 12), Ui.dp(this, 2), Ui.dp(this, 12), Ui.dp(this, 32));
+        content.setPadding(Ui.dp(this, 14), Ui.dp(this, 2), Ui.dp(this, 14), Ui.dp(this, 96));
         sv.addView(content);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
@@ -115,11 +115,11 @@ public class SettingsActivity extends AppCompatActivity {
         MaterialCardView c1 = Ui.card(this);
         LinearLayout b1 = new LinearLayout(this);
         b1.setOrientation(LinearLayout.VERTICAL);
-        b1.addView(Ui.row(this, "昵称", null, name.isEmpty() ? "未设置" : name, false, v -> nicknameDialog()));
-        b1.addView(Ui.divider(this));
-        b1.addView(Ui.row(this, "手机号", null, Prefs.phoneShow(this), false, v -> phoneDialog()));
-        b1.addView(Ui.divider(this));
-        b1.addView(Ui.row(this, "登录密码", null, "••••••", false, v -> passwordDialog()));
+        b1.addView(Ui.rowIcon(this, "昵", R.color.accent, "昵称", null, name.isEmpty() ? "未设置" : name, false, v -> nicknameDialog()));
+        b1.addView(Ui.divider(this, 64));
+        b1.addView(Ui.rowIcon(this, "机", R.color.green, "手机号", null, Prefs.phoneShow(this), false, v -> phoneDialog()));
+        b1.addView(Ui.divider(this, 64));
+        b1.addView(Ui.rowIcon(this, "密", R.color.orange, "登录密码", null, "••••••", false, v -> passwordDialog()));
         c1.addView(b1);
         addCard(c1);
 
@@ -130,14 +130,14 @@ public class SettingsActivity extends AppCompatActivity {
         b2.setOrientation(LinearLayout.VERTICAL);
         boolean ok = notifGranted();
         String sub = ok ? "头条截止前 1 小时通知我" : "系统通知未授权 · 点此开启";
-        b2.addView(switchRow("到期提醒", sub, Prefs.remindOn(this), !ok, checked -> {
+        b2.addView(switchRow("到", R.color.accent, "到期提醒", sub, Prefs.remindOn(this), !ok, checked -> {
             Prefs.putBool(this, "nb.remind", checked);
             if (checked) Ui.toast(this, "已开启：截止前 1 小时提醒"); else { App.cancelReminders(this); Ui.toast(this, "已关闭到期提醒"); }
             if (checked && !notifGranted()) requestNotifyOrGuide(); else if (checked) rescheduleDue();
             render();
         }, v -> { if (!notifGranted()) requestNotifyOrGuide(); }));
-        b2.addView(Ui.divider(this));
-        b2.addView(switchRow("新头条提醒", ok ? "打开 App 或后台刷新时发现新头条就提醒" : "系统通知未授权 · 点此开启",
+        b2.addView(Ui.divider(this, 64));
+        b2.addView(switchRow("新", R.color.purple, "新头条提醒", ok ? "打开 App 或后台刷新时发现新头条就提醒" : "系统通知未授权 · 点此开启",
                 Prefs.remindNewOn(this), !ok, checked -> {
                     Prefs.putBool(this, "nb.remind.new", checked);
                     Ui.toast(this, checked ? "已开启：新头条发布提醒" : "已关闭新头条提醒");
@@ -152,9 +152,9 @@ public class SettingsActivity extends AppCompatActivity {
         MaterialCardView c3 = Ui.card(this);
         LinearLayout b3 = new LinearLayout(this);
         b3.setOrientation(LinearLayout.VERTICAL);
-        b3.addView(Ui.row(this, "色彩模式", null, new String[]{"跟随系统", "浅色", "深色"}[Prefs.appearance(this)], false, v -> appearanceDialog()));
-        b3.addView(Ui.divider(this));
-        b3.addView(Ui.row(this, "解锁设置", null, Prefs.lockOn(this) ? "指纹 / 面容 / 锁屏" : "未启用", false, v -> toggleLock()));
+        b3.addView(Ui.rowIcon(this, "色", R.color.purple, "色彩模式", null, new String[]{"跟随系统", "浅色", "深色"}[Prefs.appearance(this)], false, v -> appearanceDialog()));
+        b3.addView(Ui.divider(this, 64));
+        b3.addView(Ui.rowIcon(this, "锁", R.color.red, "解锁设置", null, Prefs.lockOn(this) ? "指纹 / 面容 / 锁屏" : "未启用", false, v -> toggleLock()));
         c3.addView(b3);
         addCard(c3);
 
@@ -163,14 +163,14 @@ public class SettingsActivity extends AppCompatActivity {
         MaterialCardView c4 = Ui.card(this);
         LinearLayout b4 = new LinearLayout(this);
         b4.setOrientation(LinearLayout.VERTICAL);
-        b4.addView(Ui.row(this, "用户协议", null, "", false, v -> openDoc("用户协议", Api.HOST + "/jsb-files/app/wxb-user-protocol.html")));
-        b4.addView(Ui.divider(this));
-        b4.addView(Ui.row(this, "隐私政策", null, "", false, v -> openDoc("隐私政策", Api.HOST + "/jsb-files/app/wxb-secret.html")));
-        b4.addView(Ui.divider(this));
+        b4.addView(Ui.rowIcon(this, "协", R.color.accent, "用户协议", null, "", false, v -> openDoc("用户协议", Api.HOST + "/jsb-files/app/wxb-user-protocol.html")));
+        b4.addView(Ui.divider(this, 64));
+        b4.addView(Ui.rowIcon(this, "隐", R.color.green, "隐私政策", null, "", false, v -> openDoc("隐私政策", Api.HOST + "/jsb-files/app/wxb-secret.html")));
+        b4.addView(Ui.divider(this, 64));
         String qs = "?username=" + enc(account) + "&telephone=" + enc(Util.s(u, "telephone")) + "&name=" + enc(Util.s(u, "name")) + "&unitName=&regionName=";
-        b4.addView(Ui.row(this, "已收集个人信息清单", null, "", false, v -> openDoc("已收集个人信息清单", Api.HOST + "/jsb-files/app/wxb-grxx.html" + qs)));
-        b4.addView(Ui.divider(this));
-        b4.addView(Ui.row(this, "与第三方共享个人信息清单", null, "", false, v -> openDoc("与第三方共享个人信息清单", Api.HOST + "/jsb-files/app/wxb-sdk.html")));
+        b4.addView(Ui.rowIcon(this, "单", R.color.orange, "已收集个人信息清单", null, "", false, v -> openDoc("已收集个人信息清单", Api.HOST + "/jsb-files/app/wxb-grxx.html" + qs)));
+        b4.addView(Ui.divider(this, 64));
+        b4.addView(Ui.rowIcon(this, "享", R.color.purple, "与第三方共享个人信息清单", null, "", false, v -> openDoc("与第三方共享个人信息清单", Api.HOST + "/jsb-files/app/wxb-sdk.html")));
         c4.addView(b4);
         addCard(c4);
 
@@ -179,15 +179,15 @@ public class SettingsActivity extends AppCompatActivity {
         MaterialCardView c5 = Ui.card(this);
         LinearLayout b5 = new LinearLayout(this);
         b5.setOrientation(LinearLayout.VERTICAL);
-        b5.addView(Ui.row(this, "更新源", null, Util.sourceHost(this), false, v -> UpdateSheet.editSource(this, this::render)));
-        b5.addView(Ui.divider(this));
-        b5.addView(Ui.row(this, "助手版本", "检查本软件更新（专有渠道）", "v" + Api.VERSION, false, v -> UpdateSheet.checkHelperUpdate(this)));
-        b5.addView(Ui.divider(this));
-        b5.addView(Ui.row(this, "记事本版本", "安装包渠道与各平台版本", Prefs.appVer(this), false, v -> UpdateSheet.showInstallPanel(this)));
-        b5.addView(Ui.divider(this));
-        b5.addView(Ui.row(this, "APP权限管理", "核对本应用实际权限", "", false, v -> startActivity(new Intent(this, PermissionsActivity.class))));
-        b5.addView(Ui.divider(this));
-        b5.addView(Ui.row(this, "清除缓存", "包括：图片、数据等", "", false, v -> Ui.confirm(this, "清除缓存", "将清除本地缓存图片与临时数据，不影响账号与登录状态。", "清除", false, () -> {
+        b5.addView(Ui.rowIcon(this, "源", R.color.accent, "更新源", null, Util.sourceHost(this), false, v -> UpdateSheet.editSource(this, this::render)));
+        b5.addView(Ui.divider(this, 64));
+        b5.addView(Ui.rowIcon(this, "助", R.color.accent, "助手版本", "检查本软件更新（专有渠道）", "v" + Api.VERSION, false, v -> UpdateSheet.checkHelperUpdate(this)));
+        b5.addView(Ui.divider(this, 64));
+        b5.addView(Ui.rowIcon(this, "本", R.color.teal, "记事本版本", "安装包渠道与各平台版本", Prefs.appVer(this), false, v -> UpdateSheet.showInstallPanel(this)));
+        b5.addView(Ui.divider(this, 64));
+        b5.addView(Ui.rowIcon(this, "权", R.color.orange, "APP权限管理", "核对本应用实际权限", "", false, v -> startActivity(new Intent(this, PermissionsActivity.class))));
+        b5.addView(Ui.divider(this, 64));
+        b5.addView(Ui.rowIcon(this, "清", R.color.pink, "清除缓存", "包括：图片、数据等", "", false, v -> Ui.confirm(this, "清除缓存", "将清除本地缓存图片与临时数据，不影响账号与登录状态。", "清除", false, () -> {
             Prefs.clearAllCaches(this); Ui.toast(this, "已清理");
         })));
         c5.addView(b5);
@@ -198,9 +198,9 @@ public class SettingsActivity extends AppCompatActivity {
         MaterialCardView c6 = Ui.card(this);
         LinearLayout b6 = new LinearLayout(this);
         b6.setOrientation(LinearLayout.VERTICAL);
-        b6.addView(Ui.row(this, "切换账号", null, "", false, v -> startActivity(new Intent(this, AccountsActivity.class))));
-        b6.addView(Ui.divider(this));
-        b6.addView(Ui.row(this, "退出登录", null, "", true, v -> Ui.confirm(this, "退出登录", "退出后需要重新输入账号", "退出登录", true, () -> {
+        b6.addView(Ui.rowIcon(this, "切", R.color.teal, "切换账号", null, "", false, v -> startActivity(new Intent(this, AccountsActivity.class))));
+        b6.addView(Ui.divider(this, 64));
+        b6.addView(Ui.rowIcon(this, "退", R.color.red, "退出登录", null, "", true, v -> Ui.confirm(this, "退出登录", "退出后需要重新输入账号", "退出登录", true, () -> {
             App.logout(this);
             finish();
         })));
@@ -219,16 +219,18 @@ public class SettingsActivity extends AppCompatActivity {
         content.addView(v, lp);
     }
 
-    private LinearLayout switchRow(String title, String sub, boolean checked, boolean warn, java.util.function.Consumer<Boolean> onChange, android.view.View.OnClickListener onRow) {
+    private LinearLayout switchRow(String glyph, int colorRes, String title, String sub, boolean checked, boolean warn, java.util.function.Consumer<Boolean> onChange, android.view.View.OnClickListener onRow) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(Ui.dp(this, 64));
-        row.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+        row.setMinimumHeight(Ui.dp(this, 66));
+        row.setPadding(Ui.dp(this, 14), Ui.dp(this, 11), Ui.dp(this, 12), Ui.dp(this, 11));
         row.setBackgroundResource(Ui.selectable(this));
         row.setOnClickListener(onRow);
+        row.addView(Ui.iconTile(this, glyph, colorRes), new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(Ui.dp(this, 13), 0, 0, 0);
         texts.addView(Ui.text(this, title, 16, R.color.label, false));
         TextView s = Ui.text(this, sub, 12, warn ? R.color.orange : R.color.label3, warn);
         s.setPadding(0, Ui.dp(this, 3), Ui.dp(this, 10), 0);

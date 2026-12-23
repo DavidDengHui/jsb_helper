@@ -110,7 +110,7 @@ public class FormActivity extends AppCompatActivity {
         rv = new RecyclerView(this);
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setClipToPadding(false);
-        rv.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 24));
+        rv.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 104));
         adapter = new Adapter();
         rv.setAdapter(adapter);
         rv.addOnScrollListener(new RecyclerView.OnScrollListener() {

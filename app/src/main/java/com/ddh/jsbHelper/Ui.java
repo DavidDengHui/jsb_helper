@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -66,14 +67,14 @@ public final class Ui {
 
     public static TextView section(Context c, String s) {
         TextView t = text(c, s, 13, R.color.label2, true);
-        t.setPadding(dp(c, 8), dp(c, 14), dp(c, 8), dp(c, 6));
+        t.setPadding(dp(c, 10), dp(c, 18), dp(c, 8), dp(c, 8));
         return t;
     }
 
     public static MaterialCardView card(Context c) {
         MaterialCardView card = new MaterialCardView(c);
         card.setCardBackgroundColor(color(c, R.color.cell));
-        card.setRadius(dp(c, 16));
+        card.setRadius(dp(c, 22));
         card.setCardElevation(0);
         card.setStrokeWidth(0);
         card.setUseCompatPadding(false);
@@ -119,13 +120,72 @@ public final class Ui {
         return t;
     }
 
-    public static View divider(Context c) {
+    public static View divider(Context c) { return divider(c, 16); }
+
+    public static View divider(Context c, int leftDp) {
         View v = new View(c);
         v.setBackgroundColor(color(c, R.color.sep));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Math.max(1, dp(c, 0.5f)));
-        p.setMargins(dp(c, 16), 0, 0, 0);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Math.max(1, dp(c, 0.7f)));
+        p.setMargins(dp(c, leftDp), 0, 0, 0);
         v.setLayoutParams(p);
         return v;
+    }
+
+    /** 小米风格彩色圆角图标块。 */
+    public static TextView iconTile(Context c, String glyph, int bgColorRes) {
+        TextView t = new TextView(c);
+        t.setText(glyph == null ? "" : glyph);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setTextColor(color(c, R.color.white));
+        t.setGravity(Gravity.CENTER);
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.RECTANGLE);
+        gd.setCornerRadius(dp(c, 12));
+        gd.setColor(color(c, bgColorRes));
+        t.setBackground(gd);
+        return t;
+    }
+
+    public static LinearLayout rowIcon(Context c, String glyph, int bgColorRes, String title, String subtitle, String value, boolean redValue, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(c, 64));
+        row.setPadding(dp(c, 14), dp(c, 11), dp(c, 12), dp(c, 11));
+        row.setBackgroundResource(selectable(c));
+        row.setClickable(true);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        row.setLayoutParams(rlp);
+        row.addView(iconTile(c, glyph, bgColorRes), new LinearLayout.LayoutParams(dp(c, 38), dp(c, 38)));
+
+        LinearLayout texts = new LinearLayout(c);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(c, 13), 0, 0, 0);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        texts.addView(text(c, title, 16, R.color.label, false));
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView s = text(c, subtitle, 12, R.color.label3, false);
+            s.setPadding(0, dp(c, 2), 0, 0);
+            texts.addView(s);
+        }
+        row.addView(texts);
+
+        if (value != null && !value.isEmpty()) {
+            TextView v = text(c, value, 14, redValue ? R.color.red : R.color.label2, false);
+            v.setPadding(dp(c, 8), 0, dp(c, 4), 0);
+            v.setMaxLines(2);
+            v.setEllipsize(TextUtils.TruncateAt.END);
+            v.setGravity(Gravity.END);
+            row.addView(v);
+        }
+        if (click != null) {
+            TextView arrow = text(c, "›", 22, R.color.label3, false);
+            arrow.setPadding(dp(c, 2), 0, 0, dp(c, 2));
+            row.addView(arrow);
+            row.setOnClickListener(click);
+        }
+        return row;
     }
 
     public static View spacer(Context c, int h) {
@@ -144,8 +204,8 @@ public final class Ui {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(c, 56));
-        row.setPadding(dp(c, 16), dp(c, 10), dp(c, 12), dp(c, 10));
+        row.setMinimumHeight(dp(c, 58));
+        row.setPadding(dp(c, 16), dp(c, 12), dp(c, 12), dp(c, 12));
         row.setBackgroundResource(selectable(c));
         row.setClickable(true);
         row.setLayoutParams(lpMatch());

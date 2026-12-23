@@ -8,12 +8,12 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilSearch"
-        style="@style/Widget.Jsb.TextInput"
+        style="@style/Widget.Jsb.SearchInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="12dp"
+        android:layout_marginLeft="14dp"
         android:layout_marginTop="4dp"
-        android:layout_marginRight="12dp"
+        android:layout_marginRight="14dp"
         android:hint="搜索头条标题"
         app:endIconMode="clear_text">
 
@@ -32,8 +32,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp">
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFilter"
@@ -99,11 +99,11 @@
         android:id="@+id/todayCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="12dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginRight="12dp"
+        android:layout_marginLeft="14dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginRight="14dp"
         app:cardBackgroundColor="@color/cell"
-        app:cardCornerRadius="14dp"
+        app:cardCornerRadius="20dp"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
 
@@ -111,10 +111,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingLeft="14dp"
-            android:paddingTop="10dp"
-            android:paddingRight="14dp"
-            android:paddingBottom="10dp">
+            android:paddingLeft="16dp"
+            android:paddingTop="13dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="13dp">
 
             <TextView
                 android:id="@+id/tvTodayPts"
@@ -122,14 +122,14 @@
                 android:layout_height="wrap_content"
                 android:text="今日积分  正在汇总…"
                 android:textColor="@color/label"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvTodayNew"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="5dp"
                 android:text="今日发布头条  分享 0 · 评论 0 · 点赞 0"
                 android:textColor="@color/label2"
                 android:textSize="12sp" />
@@ -152,7 +152,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingBottom="16dp" />
+                android:paddingBottom="104dp" />
 
             <TextView
                 android:id="@+id/tvEmpty"

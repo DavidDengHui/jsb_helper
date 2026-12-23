@@ -3,12 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginLeft="12dp"
-    android:layout_marginTop="4dp"
-    android:layout_marginRight="12dp"
-    android:layout_marginBottom="4dp"
+    android:layout_marginLeft="14dp"
+    android:layout_marginTop="5dp"
+    android:layout_marginRight="14dp"
+    android:layout_marginBottom="5dp"
     app:cardBackgroundColor="@color/cell"
-    app:cardCornerRadius="16dp"
+    app:cardCornerRadius="20dp"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
 
@@ -16,14 +16,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="84dp"
+        android:minHeight="96dp"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:padding="14dp">
 
         <ImageView
             android:id="@+id/ivThumb"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
             android:background="@drawable/bg_input"
             android:contentDescription="封面"
             android:scaleType="centerCrop" />
@@ -31,7 +31,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="12dp"
+            android:layout_marginLeft="14dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -43,13 +43,14 @@
                 android:lineSpacingExtra="2dp"
                 android:maxLines="2"
                 android:textColor="@color/label"
-                android:textSize="15sp" />
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:id="@+id/chipRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
+                android:layout_marginTop="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal" />
 

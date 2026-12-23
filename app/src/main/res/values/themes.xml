@@ -56,6 +56,9 @@
     <style name="ThemeOverlay.Jsb.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/cell</item>
         <item name="colorOnSurface">@color/label</item>
+        <item name="colorSurfaceContainerHigh">@color/cell</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="android:textColorPrimary">@color/label</item>
     </style>
 
     <style name="ThemeOverlay.Jsb.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
@@ -70,16 +73,16 @@
 
     <style name="ShapeAppearance.Jsb.Sheet" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">24dp</item>
-        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
         <item name="cornerSizeBottomLeft">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
     <style name="Widget.Jsb.Button" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/accent</item>
-        <item name="cornerRadius">24dp</item>
-        <item name="android:minHeight">50dp</item>
+        <item name="cornerRadius">28dp</item>
+        <item name="android:minHeight">52dp</item>
         <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0</item>
@@ -87,44 +90,61 @@
     </style>
 
     <style name="Widget.Jsb.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
-        <item name="cornerRadius">24dp</item>
+        <item name="backgroundTint">@color/accent_container</item>
+        <item name="cornerRadius">26dp</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/accent</item>
         <item name="android:letterSpacing">0</item>
     </style>
 
     <style name="Widget.Jsb.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="cornerRadius">24dp</item>
-        <item name="android:minHeight">48dp</item>
+        <item name="backgroundTint">@color/cell</item>
+        <item name="cornerRadius">26dp</item>
+        <item name="android:minHeight">50dp</item>
         <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0</item>
         <item name="strokeColor">@color/sep</item>
         <item name="android:textColor">@color/label</item>
     </style>
 
     <style name="Widget.Jsb.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
-        <item name="boxCornerRadiusTopStart">12dp</item>
-        <item name="boxCornerRadiusTopEnd">12dp</item>
-        <item name="boxCornerRadiusBottomStart">12dp</item>
-        <item name="boxCornerRadiusBottomEnd">12dp</item>
-        <item name="boxStrokeWidth">1dp</item>
-        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
         <item name="boxBackgroundColor">@color/field</item>
-        <item name="boxStrokeColor">@color/sep</item>
-        <item name="hintTextColor">@color/label2</item>
-        <item name="android:textColorHint">@color/label2</item>
+        <item name="boxStrokeColor">@color/field</item>
+        <item name="hintTextColor">@color/label3</item>
+        <item name="android:textColorHint">@color/label3</item>
+        <item name="android:textColor">@color/label</item>
+    </style>
+
+    <style name="Widget.Jsb.SearchInput" parent="Widget.Jsb.TextInput">
+        <item name="boxCornerRadiusTopStart">24dp</item>
+        <item name="boxCornerRadiusTopEnd">24dp</item>
+        <item name="boxCornerRadiusBottomStart">24dp</item>
+        <item name="boxCornerRadiusBottomEnd">24dp</item>
+        <item name="boxBackgroundColor">@color/cell</item>
+        <item name="boxStrokeColor">@color/cell</item>
     </style>
 
     <style name="Widget.Jsb.Chip" parent="Widget.Material3.Chip.Filter">
         <item name="chipCornerRadius">18dp</item>
-        <item name="chipMinHeight">36dp</item>
+        <item name="chipMinHeight">38dp</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
         <item name="ensureMinTouchTargetSize">false</item>
         <item name="checkedIconVisible">false</item>
         <item name="chipBackgroundColor">@color/chip_bg</item>
         <item name="android:textColor">@color/chip_fg</item>
         <item name="chipStrokeWidth">0dp</item>
+        <item name="chipStartPadding">12dp</item>
+        <item name="chipEndPadding">12dp</item>
     </style>
 
     <style name="TextAppearance.Jsb.Section" parent="TextAppearance.Material3.LabelMedium">
@@ -137,5 +157,12 @@
         <item name="android:textSize">22sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/label</item>
+    </style>
+
+    <style name="TextAppearance.Jsb.LargeTitle" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/label</item>
+        <item name="android:letterSpacing">0</item>
     </style>
 </resources>

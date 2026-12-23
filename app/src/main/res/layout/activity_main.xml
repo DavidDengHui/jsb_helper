@@ -9,11 +9,13 @@
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="64dp"
         android:background="@color/group_bg"
+        app:contentInsetStartWithNavigation="0dp"
         app:titleCentered="false"
+        app:titleMarginStart="8dp"
         app:titleTextColor="@color/label"
-        app:titleTextAppearance="@style/TextAppearance.Jsb.Title" />
+        app:titleTextAppearance="@style/TextAppearance.Jsb.LargeTitle" />
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/container"
@@ -25,7 +27,8 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/cell"
+        android:background="@drawable/bg_bottom_nav"
+        android:paddingTop="6dp"
         app:itemIconTint="@color/nav_item"
         app:itemTextColor="@color/nav_item"
         app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator"

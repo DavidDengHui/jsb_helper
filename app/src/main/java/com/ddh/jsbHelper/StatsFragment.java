@@ -36,7 +36,7 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
         swipe = new SwipeRefreshLayout(requireContext());
         content = new LinearLayout(requireContext());
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(Ui.dp(requireContext(), 12), Ui.dp(requireContext(), 4), Ui.dp(requireContext(), 12), Ui.dp(requireContext(), 24));
+        content.setPadding(Ui.dp(requireContext(), 14), Ui.dp(requireContext(), 4), Ui.dp(requireContext(), 14), Ui.dp(requireContext(), 104));
         androidx.core.widget.NestedScrollView sv = new androidx.core.widget.NestedScrollView(requireContext());
         sv.addView(content);
         swipe.addView(sv);
@@ -134,11 +134,11 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
         android.content.Context c = requireContext();
 
         // ① 累计积分
-        com.google.android.material.card.MaterialCardView integral = Ui.card(c, 20, R.color.accent_container);
+        com.google.android.material.card.MaterialCardView integral = Ui.card(c, 26, R.color.accent);
         integral.setCardBackgroundColor(Ui.color(c, R.color.accent));
         LinearLayout ib = new LinearLayout(c);
         ib.setOrientation(LinearLayout.VERTICAL);
-        ib.setPadding(Ui.dp(c, 18), Ui.dp(c, 16), Ui.dp(c, 18), Ui.dp(c, 16));
+        ib.setPadding(Ui.dp(c, 20), Ui.dp(c, 18), Ui.dp(c, 20), Ui.dp(c, 18));
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView cap = Ui.text(c, "累计积分", 13, R.color.white, false);
@@ -147,7 +147,7 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
         rec.setOnClickListener(v -> openList("records", "积分流水"));
         top.addView(rec);
         ib.addView(top);
-        TextView sum = Ui.text(c, "" + Util.i(rank, "integralSum"), 38, R.color.white, true);
+        TextView sum = Ui.text(c, "" + Util.i(rank, "integralSum"), 42, R.color.white, true);
         sum.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 8));
         ib.addView(sum);
         Map<String, String> dims = new LinkedHashMap<>();
@@ -173,11 +173,15 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
             }
             LinearLayout cell = new LinearLayout(c);
             cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setBackgroundResource(R.drawable.bg_metric_cell);
+            cell.setPadding(Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10), Ui.dp(c, 8));
             TextView name = Ui.text(c, cellData[0], 11, R.color.white, false);
-            name.setAlpha(0.82f);
+            name.setAlpha(0.86f);
             TextView val = Ui.text(c, cellData[1], 15, R.color.white, true);
             cell.addView(name); cell.addView(val);
-            grid.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, -2, 1);
+            cellLp.setMargins(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3));
+            grid.addView(cell, cellLp);
             n++;
         }
         if (n > 0) ib.addView(grid);
@@ -241,7 +245,7 @@ public class StatsFragment extends Fragment implements MainActivity.Refreshable 
 
         // ④ 队内积分排行
         com.google.android.material.card.MaterialCardView rc = Ui.card(c);
-        rc.addView(Ui.row(c, "队内积分排行", "查看中队成员积分", "", false, v -> openList("rank", "队内积分排行")));
+        rc.addView(Ui.rowIcon(c, "榜", R.color.orange, "队内积分排行", "查看中队成员积分", "", false, v -> openList("rank", "队内积分排行")));
         addCard(rc);
         if (getActivity() != null) getActivity().invalidateOptionsMenu();
     }

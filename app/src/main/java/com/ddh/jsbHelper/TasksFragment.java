@@ -326,6 +326,7 @@ public class TasksFragment extends Fragment implements MainActivity.Refreshable 
         if (todayCard == null) return;
         if ("expired".equals(filter)) { todayCard.setVisibility(View.GONE); return; }
         todayCard.setVisibility(View.VISIBLE);
+        tvTodayPts.setTextColor(Ui.color(requireContext(), R.color.accent));
         if (todayStats == null) {
             tvTodayPts.setText("今日积分  暂无数据");
         } else {
